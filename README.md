@@ -207,3 +207,13 @@ Anime is off by default (hidden in `app.js`; `--anime-movies 50 --anime-series 4
 Bottom tab bar (Home, Movies, Series, Animation, My picks), swipeable "top 5" banner with dots, sticky type filter, numbered Top 10,
 animated loading screen, drag-down detail sheet, haptic tap feedback. On a phone, "Add to Home Screen" opens it full screen like an app
 (`manifest.webmanifest`, icons in `images/`).
+
+## Publishing on GitHub Pages
+
+1. Upload the project to a GitHub repository, but NOT the `.env` file (it holds your TMDB key; GitHub Pages shows every uploaded file to the public).
+   With git, `.gitignore` already protects it. With the "upload files" button in the browser, do not drag `.env` in. `node_modules` is not needed either.
+2. Repository Settings -> Pages -> Deploy from a branch -> `main` and `/ (root)` -> Save. After a minute the site is at `https://<username>.github.io/<repo>/`.
+3. Put that link in a QR code (e.g. any free QR generator). Phones can open it on any network, no shared Wi-Fi needed.
+4. After you re-run `build_catalog.py`, upload the changed `data/movies.js` and the new files in `images/` again.
+
+The site uses only relative paths, so it works under `/<repo>/`. `server.js` and `npm start` are only for testing on your own computer.
