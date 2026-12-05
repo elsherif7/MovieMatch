@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0d1a">
   <title>MovieMatch - movies and shows picked for you</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MovieMatch">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="images/icon-192.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc53d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%230c0d1a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="is-pick">
-  <div id="intro" class="splash" aria-hidden="true">
-    <div class="splash-bars" id="intro-bars"></div>
-    <div class="splash-logo"><img src="images/ce-logo.png" alt=""></div>
-    <p class="splash-tap" id="splash-tap">Tap to start</p>
-    <div class="splash-name">Movie<b>Match</b></div>
-  </div>
   <header id="top" class="top solid">
     <div class="top-in">
       <div class="brand" aria-label="MovieMatch">
@@ -46,8 +45,8 @@
 
     <!-- 2. Loading -->
     <section id="view-loading" class="center" hidden>
-      <div class="spinner" aria-hidden="true"></div>
-      <p role="status">Finding what you'll love</p>
+      <div class="pulse-logo" aria-hidden="true"><svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M12 9l11 7-11 7z"/></svg></div>
+      <p id="load-msg" role="status">Finding what you'll love</p>
     </section>
 
     <!-- 3. Results -->
@@ -79,9 +78,12 @@
     </div>
   </div>
 
+  <nav id="bnav" class="bnav" role="tablist" aria-label="Sections" hidden></nav>
+
   <!-- Detail sheet -->
   <div id="sheet-bg" class="sheet-bg" hidden></div>
   <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
     <button id="sheet-close" class="sheet-close" type="button" aria-label="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -94,6 +96,5 @@
   <script src="data/movies.js"></script>
   <script src="recommender.js"></script>
   <script src="app.js"></script>
-  <script src="intro.js"></script>
 </body>
 </html>

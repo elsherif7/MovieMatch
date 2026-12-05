@@ -201,3 +201,9 @@ K-dramas and Turkish series are off by default (`--korean 75 --turkish 75` bring
 Anime is off by default (hidden in `app.js`; `--anime-movies 50 --anime-series 40` brings the quotas back).
 
 **18+ titles.** The filler titles stay at PG-13 / TV-14 or lower, because TMDB has no way to flag sex scenes. 18+ titles with violence or language but no sex scenes (The Godfather, Gladiator, Breaking Bad ...) are added by name in `data/must_have.txt`; you choose each one.
+
+## Phone experience
+
+Bottom tab bar (Home, Movies, Series, Animation, My picks), swipeable "top 5" banner with dots, sticky type filter, numbered Top 10,
+animated loading screen, drag-down detail sheet, haptic tap feedback. On a phone, "Add to Home Screen" opens it full screen like an app
+(`manifest.webmanifest`, icons in `images/`).

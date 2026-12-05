@@ -8,7 +8,7 @@
   var byId = new Map();
   DATA.forEach(function (m) { byId.set(String(m.id), m); });
 
-  var CAT_ORDER = ["Movie", "Animation", "Anime", "Series", "Korean drama", "Turkish series"];
+  var CAT_ORDER = ["Movie", "Series", "Animation", "Anime", "Korean drama", "Turkish series"];
   var CAT_LABEL = { "Movie": "Movies", "Animation": "Animation", "Anime": "Anime", "Series": "Series", "Korean drama": "K-dramas", "Turkish series": "Turkish series" };
   var CAT_ONE = { "Movie": "Movie", "Animation": "Animation", "Anime": "Anime", "Series": "Series", "Korean drama": "K-drama", "Turkish series": "Turkish series" };
   var CAT_ROW = { "Movie": "Movies for you", "Animation": "Animation for you", "Anime": "Anime for you", "Series": "Series for you", "Korean drama": "K-dramas for you", "Turkish series": "Turkish series for you" };
@@ -17,6 +17,15 @@
   var query = "", genre = "", cat = "", shown = PAGE;
   var recs = [], recMap = new Map(), tab = "foryou", tabShown = TABPAGE;
   var view = "pick", pickY = 0, pushedR = false;
+  var carT = 0, loadT = 0, rowN = 0, carI = 0;
+  var NAV_IC = {
+    foryou: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
+    Movie: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
+    Series: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/></svg>',
+    Animation: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01"/></svg>',
+    picks: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>'
+  };
+  var LOAD_MSGS = ["Reading your taste", "Searching thousands of titles", "Looking for new releases", "Ranking your matches"];
   var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null, toastT = 0, hideT = 0;
 
   function $(id) { return document.getElementById(id); }
@@ -62,13 +71,16 @@
   };
 
   /* ---------- views, history ---------- */
-  function onScroll() { $("top").classList.toggle("solid", view !== "results" || window.scrollY > 40); }
+  function onScroll() { $("top").classList.toggle("solid", view !== "results" || tab !== "foryou" || window.scrollY > 40); }
   function showView(v) {
     view = v;
     ["pick", "loading", "results", "error"].forEach(function (n) { $("view-" + n).hidden = n !== v; });
     $("bar").hidden = v !== "pick";
     $("btn-edit").hidden = v !== "results";
+    $("bnav").hidden = v !== "results";
     document.body.classList.toggle("is-pick", v === "pick");
+    document.body.classList.toggle("is-results", v === "results");
+    if (v !== "results") clearInterval(carT);
     if (v === "pick") { syncCards(); renderBar(); }
     onScroll();
     if (typeof watch === "function" && io) watch();
@@ -163,6 +175,8 @@
     if (i >= 0) sel.splice(i, 1); else { sel.push(k); hid.delete(k); }
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     persist(); syncCards(); renderBar();
+    var el = $("grid").querySelector('.card[data-id="' + k + '"]');
+    if (el && i < 0) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
   }
   function resetPaging() { shown = PAGE; renderGrid(); }
 
@@ -189,15 +203,19 @@
     if (!pushedR) { history.pushState({ v: "r" }, ""); pushedR = true; }
     showView("loading");
     window.scrollTo(0, 0);
-    var t0 = Date.now();
+    var t0 = Date.now(), mi = 0;
+    clearInterval(loadT);
+    $("load-msg").textContent = LOAD_MSGS[0];
+    loadT = setInterval(function () { mi = (mi + 1) % LOAD_MSGS.length; $("load-msg").textContent = LOAD_MSGS[mi]; }, 520);
     compute().then(function () {
-      return new Promise(function (res) { setTimeout(res, Math.max(0, 650 - (Date.now() - t0))); });
+      return new Promise(function (res) { setTimeout(res, Math.max(0, 1900 - (Date.now() - t0))); });
     }).then(function () {
+      clearInterval(loadT);
       tab = "foryou"; tabShown = TABPAGE;
       renderResults();
       showView("results");
       window.scrollTo(0, 0);
-    }).catch(function () { showView("error"); });
+    }).catch(function () { clearInterval(loadT); showView("error"); });
   }
   function refresh() {
     var y = window.scrollY;
@@ -212,25 +230,30 @@
       "<span>" + esc(CAT_ONE[catOf(m)]) + "</span>" +
       (m.rating ? '<span class="rate">&#9733; ' + Number(m.rating).toFixed(1) + "</span>" : "");
   }
-  function heroHtml(r) {
+  function heroHtml(r, i) {
     var m = r.m, k = r.id;
-    return '<div class="hero' + (m.backdrop ? " has-bd" : "") + '" id="hero">' +
+    return '<div class="hero' + (m.backdrop ? " has-bd" : "") + '">' +
       '<div class="hero-bg"><div class="hero-blur" style="background-image:url(\'' + esc(m.poster || FALLBACK) + '\')"></div>' +
       (m.backdrop ? '<img class="hero-bd" src="' + esc(m.backdrop) + '" alt="" onload="this.classList.add(\'in\')" onerror="this.closest(\'.hero\').classList.remove(\'has-bd\');this.remove()">' : "") + "</div>" +
       art(m, "hero-poster", "", true) +
-      '<div class="hero-shade"></div><div class="hero-copy"><span class="tag">Best match for you</span>' +
+      '<div class="hero-shade"></div><div class="hero-copy"><span class="tag">' + (i === 0 ? "Best match for you" : "#" + (i + 1) + " for you") + "</span>" +
       "<h1>" + esc(m.title) + '</h1><div class="meta">' + metaHtml(m, r.match) + "</div>" +
       ((m.genres || []).length ? '<p class="genres">' + esc(m.genres.slice(0, 3).join(", ")) + "</p>" : "") +
       (m.overview ? '<p class="ov">' + esc(m.overview) + "</p>" : "") +
       '<div class="hero-actions"><button class="btn btn-light" type="button" data-open="' + esc(k) + '">More info</button>' +
       '<button class="btn btn-glass" type="button" data-act="like" data-id="' + esc(k) + '">I like this</button></div></div></div>';
   }
-  function tabsHtml() {
+  function heroCarousel() {
+    var n = Math.min(5, recs.length), slides = "", dots = "";
+    for (var i = 0; i < n; i++) { slides += heroHtml(recs[i], i); dots += '<i class="' + (i === 0 ? "on" : "") + '"></i>'; }
+    return '<div class="hero-wrap" id="hero"><div class="hero-car" id="hero-car">' + slides + '</div>' + (n > 1 ? '<div class="hero-dots" id="hero-dots">' + dots + "</div>" : "") + "</div>";
+  }
+  function navHtml() {
     var cs = categories().filter(function (c) { return recs.some(function (r) { return catOf(r.m) === c; }); });
-    if (cs.length < 2) return '<div id="tabs" hidden></div>';
-    var t = ['<button class="tab" role="tab" type="button" data-tab="foryou" aria-selected="' + (tab === "foryou") + '">For you</button>'];
-    cs.forEach(function (c) { t.push('<button class="tab" role="tab" type="button" data-tab="' + esc(c) + '" aria-selected="' + (tab === c) + '">' + esc(CAT_LABEL[c]) + "</button>"); });
-    return '<nav class="tabs" id="tabs" role="tablist">' + t.join("") + "</nav>";
+    function b(key, label, ic) { return '<button class="nb" role="tab" type="button" data-tab="' + esc(key) + '" aria-selected="' + (tab === key) + '">' + (NAV_IC[ic] || NAV_IC.Movie) + "<span>" + esc(label) + "</span></button>"; }
+    var h = b("foryou", "Home", "foryou");
+    if (cs.length > 1) cs.forEach(function (c) { h += b(c, CAT_LABEL[c], c); });
+    return h + b("picks", "My picks", "picks");
   }
   function rcard(r, o) {
     o = o || {};
@@ -245,13 +268,13 @@
   }
   function rowHtml(title, list, o) {
     o = o || {};
-    return '<section class="row' + (o.t10 ? " t10" : "") + '"><div class="row-head"><h2>' + esc(title) + "</h2></div>" +
+    return '<section class="row' + (o.t10 ? " t10" : "") + '" style="--i:' + (rowN++) + '"><div class="row-head"><h2>' + esc(title) + "</h2></div>" +
       '<div class="row-wrap"><button class="arrow prev" type="button" aria-label="Scroll left">' + IC.prev + '</button><div class="scroller">' +
       list.map(function (r, i) { return rcard(r, o.t10 ? { num: i + 1 } : null); }).join("") +
       '</div><button class="arrow next" type="button" aria-label="Scroll right">' + IC.next + "</button></div></section>";
   }
   function picksHtml() {
-    return '<section class="row picks"><div class="row-head"><h2>Your picks</h2></div><div class="scroller">' + sel.map(function (k) {
+    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your picks</h2></div><div class="scroller">' + sel.map(function (k) {
       var m = byId.get(k);
       return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
         '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
@@ -259,7 +282,14 @@
   }
   function renderTab() {
     var b = $("tab-body"), html = "";
-    if (tab === "foryou") {
+    rowN = 0;
+    if (tab === "picks") {
+      html += '<h2 class="tab-head">My picks</h2><p class="row-sub">Tap a title for details, or the x to remove it.</p><div class="tab-grid picks-grid">' + sel.map(function (k) {
+        var m = byId.get(k);
+        return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
+          '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
+      }).join("") + '</div><div class="wrap picks-add"><button class="btn btn-primary" type="button" data-act="addmore">Add more titles</button></div>';
+    } else if (tab === "foryou") {
       html += picksHtml();
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
@@ -290,12 +320,42 @@
       $("results-body").style.setProperty("--amb", "rgba(" + Math.round(r / n) + "," + Math.round(g / n) + "," + Math.round(b / n) + ",.32)");
     } catch (e) {}
   }
+  function ambientFor(i) {
+    var im = document.querySelectorAll("#hero-car .hero-poster img")[i];
+    if (!im) return;
+    if (im.complete && im.naturalWidth) ambient(im); else im.addEventListener("load", function () { ambient(im); }, { once: true });
+  }
+  function wireCarousel() {
+    clearInterval(carT);
+    var car = $("hero-car"); carI = 0;
+    if (!car) return;
+    var dots = $("hero-dots") ? $("hero-dots").children : [], raf = 0, n = car.children.length;
+    function setI(i) {
+      if (i === carI) return;
+      carI = i;
+      Array.prototype.forEach.call(dots, function (d, j) { d.classList.toggle("on", j === i); });
+      ambientFor(i);
+    }
+    car.addEventListener("scroll", function () {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () { setI(Math.max(0, Math.min(n - 1, Math.round(car.scrollLeft / car.clientWidth)))); });
+    }, { passive: true });
+    ["touchstart", "pointerdown", "wheel"].forEach(function (ev) { car.addEventListener(ev, function () { clearInterval(carT); }, { passive: true }); });
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (n > 1 && !reduce) carT = setInterval(function () {
+      if (view !== "results" || tab !== "foryou" || sheetOpen) return;
+      car.scrollTo({ left: ((carI + 1) % n) * car.clientWidth, behavior: "smooth" });
+    }, 5500);
+    ambientFor(0);
+  }
   function renderResults() {
-    if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
-    $("results-body").innerHTML = heroHtml(recs[0]) + tabsHtml() + '<div id="tab-body"></div>';
+    var valid = tab === "foryou" || tab === "picks" || recs.some(function (r) { return catOf(r.m) === tab; });
+    if (!valid) tab = "foryou";
+    $("results-body").innerHTML = (tab === "foryou" ? heroCarousel() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
+    $("bnav").innerHTML = navHtml();
     renderTab();
-    var im = document.querySelector("#hero .hero-poster img");
-    if (im) { if (im.complete && im.naturalWidth) ambient(im); else im.addEventListener("load", function () { ambient(im); }); }
+    wireCarousel();
+    onScroll();
   }
 
   /* ---------- detail sheet ---------- */
@@ -379,15 +439,14 @@
       var sc = t.parentNode.querySelector(".scroller");
       sc.scrollBy({ left: (t.classList.contains("next") ? 1 : -1) * sc.clientWidth * 0.85, behavior: "smooth" });
     } else if (t.dataset.tab != null) {
-      tab = t.dataset.tab; tabShown = TABPAGE;
-      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.setAttribute("aria-selected", b === t); });
-      renderTab();
-      var lim = $("hero").offsetHeight - 56;
-      if (window.scrollY > lim) window.scrollTo(0, Math.max(0, lim));
+      if (t.dataset.tab !== tab) { tab = t.dataset.tab; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0); }
+      else window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (t.dataset.open) {
       openSheet(t.dataset.open);
     } else if (t.dataset.unlike) {
       act("unlike", t.dataset.unlike);
+    } else if (t.dataset.act === "addmore") {
+      toPick();
     } else if (t.dataset.act) {
       act(t.dataset.act, t.dataset.id);
     }
@@ -425,6 +484,24 @@
       sel = []; hid = new Set(); persist(); pickY = 0; toPick(); window.scrollTo(0, 0);
     });
     $("results-body").addEventListener("click", onAction);
+    $("bnav").addEventListener("click", onAction);
+    var sh = $("sheet"), y0 = 0, dy = 0, drag = false;       // drag the sheet down to close it
+    sh.addEventListener("touchstart", function (e) {
+      if (window.innerWidth >= 800) return;
+      if ($("sheet-scroll").scrollTop > 0 && !e.target.closest(".sheet-handle")) return;
+      y0 = e.touches[0].clientY; dy = 0; drag = true;
+    }, { passive: true });
+    sh.addEventListener("touchmove", function (e) {
+      if (!drag) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy > 0) { sh.classList.add("drag"); sh.style.transform = "translateY(" + dy + "px)"; } else dy = 0;
+    }, { passive: true });
+    sh.addEventListener("touchend", function () {
+      if (!drag) return;
+      drag = false; sh.classList.remove("drag"); sh.style.transform = "";
+      if (dy > 120) closeSheet();
+      dy = 0;
+    });
     $("sheet-scroll").addEventListener("click", onAction);
     $("sheet-close").addEventListener("click", closeSheet);
     $("sheet-bg").addEventListener("click", closeSheet);
