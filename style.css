@@ -242,3 +242,28 @@ body.is-pick .toast { bottom: calc(96px + var(--safe-b)); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- intro animation (department logo, then colour streaks, then the site) ---------- */
+.splash { position: fixed; inset: 0; z-index: 200; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden; animation: introOut .7s 3.2s ease forwards; }
+.splash.skip { animation: introOut .25s 0s ease forwards; }
+@keyframes introOut { to { opacity: 0; visibility: hidden; } }
+.splash-logo { position: relative; z-index: 2; width: clamp(130px, 36vw, 200px); border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 0 60px rgba(95, 195, 214, .35); animation: logoZoom 2.9s cubic-bezier(.5, 0, .75, 0) forwards; }
+.splash-logo img { display: block; width: 100%; height: auto; }
+@keyframes logoZoom {
+  0% { opacity: 0; transform: scale(.7); }
+  22% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(9); }
+}
+.splash-name { position: relative; z-index: 2; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); opacity: 0; animation: nameIn 2.2s .5s ease forwards; }
+.splash-name b { font-weight: 800; color: var(--gold); }
+@keyframes nameIn { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.splash-bars { position: absolute; inset: 0; z-index: 1; }
+.splash-bars i { position: absolute; top: -5%; bottom: -5%; left: var(--x); width: var(--w); background: var(--c); border-radius: 3px; opacity: 0; filter: blur(1.5px); box-shadow: 0 0 22px 4px var(--c); transform-origin: 50% 50%; animation: bar 1.3s var(--d) ease-out forwards; }
+@keyframes bar { 0% { opacity: 0; transform: scaleY(.04); } 28% { opacity: .95; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1) translateX(var(--s)); } }
+@media (prefers-reduced-motion: reduce) { .splash { display: none; } }
+
+.splash:not(.go), .splash:not(.go) * { animation-play-state: paused !important; }
+.splash-tap { position: absolute; z-index: 3; bottom: 14%; margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: .02em; animation: pulse 1.6s ease-in-out infinite; }
+.splash.go .splash-tap { display: none; }
+@keyframes pulse { 50% { opacity: .35; } }
