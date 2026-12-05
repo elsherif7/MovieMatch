@@ -1,0 +1,5 @@
+# Secrets and generated files. Never commit your TMDB key.
+.env
+node_modules/
+__pycache__/
+*.tmp

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d1a">
+  <title>MovieMatch - movies and shows picked for you</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc53d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%230c0d1a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-pick">
+  <header id="top" class="top solid">
+    <div class="top-in">
+      <div class="brand" aria-label="MovieMatch">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M12 9l11 7-11 7z"/></svg>
+        <span class="wordmark">Movie<b>Match</b></span>
+      </div>
+      <button id="btn-edit" class="pill" type="button" hidden>Edit my picks</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Pick -->
+    <section id="view-pick">
+      <div class="wrap">
+        <h1 class="intro">What do you love watching?</h1>
+        <p class="lead">Tap at least 3 movies or shows you like. We'll find more like them, including new releases nobody has rated yet.</p>
+
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+          <input id="search" type="search" placeholder="Search movies and shows" autocomplete="off" enterkeyhint="search">
+        </label>
+        <div id="cats" class="chips cats" role="group" aria-label="Filter by type" hidden></div>
+        <div id="chips" class="chips" role="group" aria-label="Filter by genre"></div>
+        <div id="grid" class="grid"></div>
+        <div id="sentinel" class="sentinel" aria-hidden="true"></div>
+        <p class="credit pick-end">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </div>
+    </section>
+
+    <!-- 2. Loading -->
+    <section id="view-loading" class="center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p role="status">Finding what you'll love</p>
+    </section>
+
+    <!-- 3. Results -->
+    <section id="view-results" hidden>
+      <div id="results-body"></div>
+      <div class="wrap end">
+        <button id="btn-restart" class="btn btn-ghost" type="button">Start over</button>
+        <p class="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </div>
+    </section>
+
+    <!-- 4. Error -->
+    <section id="view-error" class="center" hidden>
+      <h2>We couldn't load your picks</h2>
+      <p class="lead">Check your connection and try again.</p>
+      <button id="btn-retry" class="btn btn-primary" type="button">Try again</button>
+    </section>
+  </main>
+
+  <!-- Sticky action bar (pick view) -->
+  <div id="bar" class="bar">
+    <div class="bar-in">
+      <div id="stack" class="stack"></div>
+      <div class="meter">
+        <div id="dots" class="dots" aria-hidden="true"></div>
+        <span id="bar-count" class="bar-count" role="status">Pick 3 to start</span>
+      </div>
+      <button id="go" class="btn btn-primary" type="button" disabled>Show my picks</button>
+    </div>
+  </div>
+
+  <!-- Detail sheet -->
+  <div id="sheet-bg" class="sheet-bg" hidden></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden>
+    <button id="sheet-close" class="sheet-close" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div id="sheet-scroll" class="sheet-scroll"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="data/movies.js"></script>
+  <script src="recommender.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

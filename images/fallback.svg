@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="No poster available">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#2a2f5a"/>
+      <stop offset="1" stop-color="#0f1124"/>
+    </linearGradient>
+    <pattern id="p" width="20" height="40" patternUnits="userSpaceOnUse">
+      <rect x="4" y="12" width="12" height="16" rx="3" fill="#0c0d1a" opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="600" fill="url(#g)"/>
+  <rect width="28" height="600" fill="url(#p)"/>
+  <rect x="372" width="28" height="600" fill="url(#p)"/>
+  <circle cx="200" cy="250" r="56" fill="none" stroke="#ffc53d" stroke-width="4" opacity=".35"/>
+  <path d="M184 222 L228 250 L184 278 Z" fill="#ffc53d" opacity=".45"/>
+</svg>

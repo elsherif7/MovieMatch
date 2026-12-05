@@ -1,0 +1,203 @@
+# MovieMatch (front-end)
+
+A phone-first, streaming-style site. People pick movies they like, then get recommendations.
+Plain HTML/CSS/JS, no build step. The model and the UI are separate, so you can
+build the UI now and plug the trained model in later.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page structure: pick, loading, results, error, detail sheet |
+| `style.css` | All styling (mobile first) |
+| `app.js` | UI logic. Only talks to `window.Recommender` |
+| `recommender.js` | The adapter where your model plugs in |
+| `config.js` | Site settings (`mode`, `minPicks`, `apiUrl`) |
+| `tools/build_catalog.py` | Builds `data/movies.js` (about 1000 titles) from TMDB and downloads all posters |
+| `tools/fetch_posters.py` | Fills in missing posters for titles you add by hand; `--check` verifies files |
+| `tools/catalog_db.py` | The local database: `stats`, `export` (database to movies.js), `import` (movies.js to database) |
+| `tools/tmdb_common.py` | Shared helper for the scripts |
+| `data/catalog.db` | Local SQLite database of the catalog (created by `build_catalog.py`) |
+| `images/` | Local poster files, plus `fallback.svg` for movies without a poster |
+| `data/movies.js` | Movie table. Demo data until you run `build_catalog.py` |
+| `.env.example`, `.gitignore` | Template for your TMDB key (kept out of git) |
+
+## Run it
+
+Open `index.html` in a browser, or serve the folder (`python -m http.server`).
+To open it on a phone, host the folder as a static site (GitHub Pages, Netlify, Cloudflare Pages
+or Hugging Face Spaces) and turn the URL into a QR code.
+
+## Showing it to the class (QR code)
+
+**Best: host it, then make a QR code.** Upload the folder to Netlify (drag and drop at app.netlify.com/drop),
+GitHub Pages or Cloudflare Pages. Then run `npm install` once and `npm start -- https://your-site-url`
+and open `http://localhost:3000/qr` for a big QR code to put on the projector. The site stays up even if your laptop dies.
+
+**Backup: run it from your laptop.** `npm install` once, then `npm start`. It prints the address and a QR code.
+Phones must be on the same wifi. If they cannot open it, campus wifi may block device-to-device traffic,
+or Windows Firewall is blocking Node (allow it on private networks). A phone hotspot is not enough for 50 people.
+
+## The 1000-title catalog
+
+`python tools/build_catalog.py` builds the catalog from TMDB and downloads every poster into `images/`.
+Default mix (1000 titles):
+
+| Type | Count | What it is |
+|---|---|---|
+| Movies | 450 | Famous American and British live-action movies. No Korean, Turkish or other-language movies |
+| Animation | 90 | Famous animated movies such as Toy Story |
+| Series | 300 | Famous TV series from around the world |
+| Recent releases | 40 | Added on top (20 movies, 20 series), marked "New" |
+
+**The world's most famous titles (`data/must_have.txt`).** Before filling the quotas above, the builder looks up every title
+in this list by name on TMDB (about 330: Titanic, Toy Story, Spirited Away, Naruto, Friends, ...). Add any title you want people
+to be able to search for, one per line: `Title (year)` for a movie, `tv: Title (year)` for a series. The movie rating filter is not
+applied to this list, so only list what you are happy to show. Titles TMDB cannot find are printed at the end of the build.
+`--no-must-have` skips the list.
+
+"Famous" means most rated on TMDB. Talk shows, reality and news are left out. The pick screen has a filter for each type plus
+genre filters, and the results page has a row for each type.
+
+**Suitable for a university.** By default movies are limited to US rating **PG-13 or lower**, and TV titles rated TV-MA
+(or 18+ in another country) are dropped. Use `--max-rating G|PG|PG-13|R|any` to change it. This is a filter, not a review:
+TMDB's ratings are not perfect, and TV titles with no rating on TMDB cannot be checked (the build lists them at the end).
+Skim the catalog before you present. To remove a title for good:
+
+- `python tools/catalog_db.py remove movie-27205 tv-1399` deletes it now and adds it to `data/blocklist.txt`, or
+- add its id (or exact title) to `data/blocklist.txt`, one per line (`#` starts a comment), then rebuild.
+
+**Steps**
+1. Setup is in "Posters" below (free key in `.env`, `pip install requests`).
+2. Try a small run first: `python tools/build_catalog.py --movies 20 --animation 5 --anime-movies 3 --anime-series 3 --series 10 --korean 5 --turkish 5 --new 4`
+3. Then the full run: `python tools/build_catalog.py --prune` (about 5-10 minutes, about 30 MB of posters at the default `w342` size).
+4. `python tools/fetch_posters.py --check`, then deploy `data/movies.js` and `images/`.
+
+It replaces the catalog (a hand-made `data/movies.js` is saved as `data/movies.previous.js`). Change the mix with
+`--movies`, `--animation`, `--anime-movies`, `--anime-series`, `--series`, `--korean`, `--turkish`, `--new`. Re-running skips posters you already have.
+If TMDB has fewer titles than you asked for under the rules, the build says so.
+
+## Local database (`data/catalog.db`)
+
+`build_catalog.py` saves everything it fetches from TMDB into a local SQLite database, `data/catalog.db`, so your Python code
+can read it. Nothing to install (`sqlite3` comes with Python). Browse it with the free "DB Browser for SQLite" if you like.
+
+- **The database is the source of truth.** A web page cannot open a SQLite file, so `data/movies.js` is generated from it
+  (`build_catalog.py` and `fetch_posters.py` do this for you). Run `python tools/catalog_db.py export` after you change the database.
+- **Tables:** `titles(id, tmdb_id, media, category, title, year, rating, overview, poster, is_new, position, embedding)` and
+  `genres(title_id, ord, genre)` (one row per genre).
+- **Use it in your model:**
+  ```python
+  import sqlite3, pandas as pd
+  db = sqlite3.connect("data/catalog.db")
+  titles = pd.read_sql("SELECT * FROM titles", db)
+  genres = pd.read_sql("SELECT * FROM genres", db)
+  ```
+- **Save your model's vectors for the website:**
+  ```python
+  import json
+  db.executemany("UPDATE titles SET embedding = ? WHERE id = ?", [(json.dumps([float(x) for x in vec]), tid) for tid, vec in emb.items()])
+  db.commit()          # then: python tools/catalog_db.py export
+  ```
+  Give **every** title an embedding or none: the site only uses embeddings when all titles have one, otherwise it uses its built-in matcher.
+  Embeddings stay in the database when you re-run `build_catalog.py`, for titles that remain in the catalog.
+- **If you edit `data/movies.js` by hand,** run `python tools/catalog_db.py import` before the other tools. They stop with a message if
+  `movies.js` is newer than the database, so a hand edit is never overwritten by accident.
+- `python tools/catalog_db.py stats` shows counts per type, posters and embeddings. Commit `data/catalog.db` with the rest if you want to keep it.
+
+## Banners (optional, nicer big header on desktop)
+
+`python tools/build_catalog.py --backdrops` also saves a wide banner for every title into `images/backdrops/` (about 60 MB extra).
+Without it the big top banner uses the blurred poster instead. Check files with `python tools/fetch_posters.py --check`.
+
+## How the site works
+
+Pick 3 or more titles, then "Show my picks": a big "best match" banner, a tab per type, a numbered Top 10, rows of new releases
+and "Because you liked ...". Tap any title for details and "More like this". "I like this" adds a pick and refreshes everything;
+"Not for me" hides a title and sends it to the model as `disliked`. The phone back button closes the details or returns to the picks.
+
+## Movie data contract (`data/movies.js`)
+
+```js
+window.MOVIES_DATA = [
+  { id: "movie-27205", tmdbId: 27205, media: "movie",          // media: "movie" or "tv"
+    category: "Movie",                                         // Movie | Animation | Anime | Series | Series
+    title: "Inception", year: 2010, genres: ["Sci-Fi","Action"],
+    rating: 8.4, overview: "…", poster: "images/movie-27205.jpg",
+    backdrop: "images/backdrops/movie-27205.jpg",              // optional wide banner, see --backdrops
+    isNew: false,
+    embedding: [0.12, -0.4, …]   // optional, see below
+  }, …
+];
+```
+
+- `id` must be unique and is what your model refers to. `category` is optional (without it the type filters are hidden).
+- `poster`: a **local** path. Leave it `""` for no poster, and the site shows `images/fallback.svg` with the title over it.
+  The website never loads posters from TMDB. See "Posters" below.
+- `isNew: true` puts a movie in the "New releases you might like" row (your unseen-movie story).
+- Export from pandas: `open("data/movies.js","w").write("window.MOVIES_DATA = " + df.to_json(orient="records") + ";")`
+
+## Posters (downloaded once, stored locally)
+
+The website only reads files from `images/`. It never calls the TMDB API and never loads anything from TMDB,
+so it works with no TMDB account, no key and no TMDB availability. The download is a separate one-time step you run on your own computer.
+
+**Download posters**
+1. Create a free TMDB account, then Settings -> API -> request a key (Developer, personal/educational use).
+2. `pip install requests`
+3. Put the key in a file named `.env` in the project folder (copy `.env.example`):
+   ```
+   TMDB_KEY=your_key_here
+   ```
+   `.env` is in `.gitignore`, so it is not uploaded to GitHub. Do not put the key in `config.js`, `app.js`, `movies.js` or any other
+   website file. (Or set it for one run: PowerShell `$env:TMDB_KEY="..."`, Mac/Linux `export TMDB_KEY=...`.)
+4. `python tools/build_catalog.py` for the full catalog, or `python tools/fetch_posters.py` to fill in missing posters
+5. `python tools/fetch_posters.py --check` to confirm every poster file exists.
+6. Commit/deploy `images/` and `data/movies.js`. Do not commit `.env`.
+
+**When you add a title by hand**
+1. Add it to `data/movies.js` (then run `python tools/catalog_db.py import`) with a unique `id`, `title`, `year` and `poster: ""` (for a TV show also `media: "tv"`).
+2. Run `python tools/fetch_posters.py`. It skips posters you already have and only downloads the new ones.
+3. Run `--check`, then commit/deploy the new files in `images/` and the updated `data/movies.js`.
+4. A movie TMDB cannot find is listed at the end and uses `images/fallback.svg`. To use your own poster, save a JPG in `images/`
+   and set that movie's `poster` to its path. Use `--force` only if you want to re-download everything.
+
+**Attribution.** TMDB requires this notice, already in the footer of `index.html`:
+"This product uses the TMDB API but is not endorsed or certified by TMDB." Keep it. As far as I know, TMDB's terms also ask for
+their logo near the notice (for example in an About/Credits spot). Get it from TMDB's brand assets page and add it if you publish the site.
+
+## Plugging in your trained model
+
+**Option A: browser only (most reliable for a live demo).**
+Add an `embedding` array to every movie, taken from your model (item factors, or content features
+mapped to factors). `recommender.js` detects it automatically and uses it instead of the demo TF-IDF.
+A taste profile is the average of the picked movies' vectors, and movies are ranked by cosine similarity.
+New movies get an embedding from their content, so they need no ratings.
+
+**Option B: Python server.** In `config.js` set `mode: "api"` and `apiUrl`. Your server receives
+
+```json
+POST { "liked": ["movie-27205", "tv-1399", "movie-157336"], "disliked": ["movie-603"], "k": 5000 }
+```
+
+`disliked` holds titles the user tapped "Not for me" on (may be empty). Never return liked or disliked titles.
+
+and returns movies best first:
+
+```json
+{ "recommendations": [ { "id": "tv-66732", "score": 0.91, "because_id": "tv-1399" }, … ] }
+```
+
+`because_id` is the picked movie that most influenced that result (used for the "Because you liked …" rows).
+
+## Notes
+
+- The "% match" is relative to the best result (display only), not a probability.
+- The demo recommender (genre + description TF-IDF) is only a stand-in so the UI works today.
+- Branding is original. Do not add Netflix or Disney names or logos.
+
+K-dramas and Turkish series are off by default (`--korean 75 --turkish 75` brings them back; the site hides them anyway, see `HIDDEN` in `app.js`).
+
+Anime is off by default (hidden in `app.js`; `--anime-movies 50 --anime-series 40` brings the quotas back).
+
+**18+ titles.** The filler titles stay at PG-13 / TV-14 or lower, because TMDB has no way to flag sex scenes. 18+ titles with violence or language but no sex scenes (The Godfather, Gladiator, Breaking Bad ...) are added by name in `data/must_have.txt`; you choose each one.

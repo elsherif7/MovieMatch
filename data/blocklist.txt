@@ -1,0 +1,2 @@
+# Titles to keep out of the catalog. One per line: an id (movie-27205, tv-1399) or an exact title.
+# Everything after a # is a comment. build_catalog.py reads this file. `python tools/catalog_db.py remove <id>` adds lines here for you.
