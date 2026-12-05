@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0d1a">
-  <title>MovieMatch - movies and shows picked for you</title>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MovieMatch">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="images/icon-192.png">
+  <title>MovieMatch - movies and shows picked for you</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc53d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%230c0d1a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -20,7 +20,12 @@
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M12 9l11 7-11 7z"/></svg>
         <span class="wordmark">Movie<b>Match</b></span>
       </div>
-      <button id="btn-edit" class="pill" type="button" hidden>Edit my picks</button>
+      <div class="top-act">
+        <button id="btn-edit" class="pill" type="button" hidden>Edit my picks</button>
+        <button id="btn-search" class="icon-btn" type="button" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -28,16 +33,13 @@
     <!-- 1. Pick -->
     <section id="view-pick">
       <div class="wrap">
-        <h1 class="intro">What do you love watching?</h1>
-        <p class="lead">Tap at least 3 movies or shows you like. We'll find more like them, including new releases nobody has rated yet.</p>
-
-        <label class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
-          <input id="search" type="search" placeholder="Search movies and shows" autocomplete="off" enterkeyhint="search">
-        </label>
-        <div id="cats" class="chips cats" role="group" aria-label="Filter by type" hidden></div>
-        <div id="chips" class="chips" role="group" aria-label="Filter by genre"></div>
-        <div id="grid" class="grid"></div>
+        <div id="pick-intro">
+          <h1 class="intro">What do you love watching?</h1>
+          <p class="lead">Tap at least 3 movies or shows you like. We'll find more like them, including new releases nobody has rated yet.</p>
+        </div>
+        <h2 id="cat-title" class="tab-head cat-title" hidden></h2>
+        <div id="browse"></div>
+        <div id="grid" class="grid" hidden></div>
         <div id="sentinel" class="sentinel" aria-hidden="true"></div>
         <p class="credit pick-end">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </div>
@@ -53,12 +55,16 @@
     <section id="view-results" hidden>
       <div id="results-body"></div>
       <div class="wrap end">
-        <button id="btn-restart" class="btn btn-ghost" type="button">Start over</button>
         <p class="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </div>
     </section>
 
-    <!-- 4. Error -->
+    <!-- 4. Profile -->
+    <section id="view-profile" hidden>
+      <div class="wrap" id="profile-body"></div>
+    </section>
+
+    <!-- 5. Error -->
     <section id="view-error" class="center" hidden>
       <h2>We couldn't load your picks</h2>
       <p class="lead">Check your connection and try again.</p>
@@ -66,19 +72,35 @@
     </section>
   </main>
 
-  <!-- Sticky action bar (pick view) -->
+  <!-- Pick tray: three slots fill with the posters you pick -->
   <div id="bar" class="bar">
-    <div class="bar-in">
-      <div id="stack" class="stack"></div>
-      <div class="meter">
-        <div id="dots" class="dots" aria-hidden="true"></div>
-        <span id="bar-count" class="bar-count" role="status">Pick 3 to start</span>
-      </div>
-      <button id="go" class="btn btn-primary" type="button" disabled>Show my picks</button>
+    <div class="tray">
+      <div id="slots" class="slots"></div>
+      <button id="go" class="cta" type="button" disabled>
+        <span id="go-label">Pick 3 to start</span>
+        <svg id="go-arrow" class="ic" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
     </div>
   </div>
 
   <nav id="bnav" class="bnav" role="tablist" aria-label="Sections" hidden></nav>
+
+  <!-- Search page -->
+  <div id="sp" class="sp" role="dialog" aria-label="Search" hidden>
+    <div class="sp-top">
+      <button id="sp-back" class="icon-btn" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <label class="search sp-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        <input id="search" type="search" placeholder="Movies, series, genres, studios" autocomplete="off" enterkeyhint="search" aria-label="Search">
+        <button id="search-clear" class="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </label>
+    </div>
+    <div id="sp-body" class="sp-body"></div>
+    <div id="sp-sentinel" class="sentinel" aria-hidden="true"></div>
+    <div id="sp-done" class="sp-done" hidden></div>
+  </div>
 
   <!-- Detail sheet -->
   <div id="sheet-bg" class="sheet-bg" hidden></div>

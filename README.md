@@ -217,3 +217,14 @@ animated loading screen, drag-down detail sheet, haptic tap feedback. On a phone
 4. After you re-run `build_catalog.py`, upload the changed `data/movies.js` and the new files in `images/` again.
 
 The site uses only relative paths, so it works under `/<repo>/`. `server.js` and `npm start` are only for testing on your own computer.
+
+## Searching by company (Disney, Marvel, HBO, Netflix ...)
+
+Each title stores the studios / channels TMDB lists for it (`studios`). `build_catalog.py` fetches them automatically
+(`--skip-studios` to skip). If you already have a catalog and do not want to rebuild, run `python tools/fetch_studios.py`
+(about a minute). Without studio data the search still finds titles, years and genres, just not companies.
+
+## Screens
+
+Bottom bar on every page: Home, Movies, Series, Animation, Profile. Search (magnifier, top right) is its own page with recent searches,
+studio and genre shortcuts. Profile shows your taste, your picks (remove with the x), hidden titles and Start over.

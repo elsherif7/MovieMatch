@@ -8,39 +8,47 @@
   var byId = new Map();
   DATA.forEach(function (m) { byId.set(String(m.id), m); });
 
-  var CAT_ORDER = ["Movie", "Series", "Animation", "Anime", "Korean drama", "Turkish series"];
-  var CAT_LABEL = { "Movie": "Movies", "Animation": "Animation", "Anime": "Anime", "Series": "Series", "Korean drama": "K-dramas", "Turkish series": "Turkish series" };
-  var CAT_ONE = { "Movie": "Movie", "Animation": "Animation", "Anime": "Anime", "Series": "Series", "Korean drama": "K-drama", "Turkish series": "Turkish series" };
-  var CAT_ROW = { "Movie": "Movies for you", "Animation": "Animation for you", "Anime": "Anime for you", "Series": "Series for you", "Korean drama": "K-dramas for you", "Turkish series": "Turkish series for you" };
+  var CAT_ORDER = ["Movie", "Series", "Animation"];
+  var CAT_LABEL = { "Movie": "Movies", "Series": "Series", "Animation": "Animation" };
+  var CAT_ONE = { "Movie": "Movie", "Series": "Series", "Animation": "Animation" };
+  var CAT_ROW = { "Movie": "Movies for you", "Series": "Series for you", "Animation": "Animation for you" };
+  var BRANDS = [["Netflix", "netflix"], ["HBO", "hbo"], ["Disney", "disney"], ["Pixar", "pixar"], ["Marvel", "marvel"], ["Warner Bros.", "warner"],
+    ["Universal", "universal"], ["Paramount", "paramount"], ["Apple TV+", "apple"], ["Amazon", "amazon"], ["DreamWorks", "dreamworks"],
+    ["Lucasfilm", "lucasfilm"], ["BBC", "bbc"], ["Sony", "sony"], ["Columbia", "columbia"], ["20th Century", "20th century"]];
 
-  var sel = [], hid = new Set();
-  var query = "", genre = "", cat = "", shown = PAGE;
+  var sel = [], hid = new Set(), recent = [];
+  var cat = "", shown = PAGE;                            // pick screen: nav tab (cat) and how many posters are drawn
   var recs = [], recMap = new Map(), tab = "foryou", tabShown = TABPAGE;
-  var view = "pick", pickY = 0, pushedR = false;
-  var carT = 0, loadT = 0, rowN = 0, carI = 0;
-  var NAV_IC = {
-    foryou: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
-    Movie: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
-    Series: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/></svg>',
-    Animation: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01"/></svg>',
-    picks: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>'
-  };
-  var LOAD_MSGS = ["Reading your taste", "Searching thousands of titles", "Looking for new releases", "Ranking your matches"];
-  var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null, toastT = 0, hideT = 0;
+  var view = "pick", profileOn = false, pickY = 0, pushedR = false, just = "";
+  var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null;
+  var searchOpen = false, spPushed = false, sq = "", spShown = PAGE;
+  var justT = 0, toastT = 0, hideT = 0, carT = 0, loadT = 0, rowN = 0, carI = 0, gridMore = false, io = null, studioCache = new Map();
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function catOf(m) { return m.category || (m.media === "tv" ? "Series" : "Movie"); }
   function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function svg(p, extra) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"' + (extra || "") + ">" + p + "</svg>"; }
   var IC = {
-    check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    x: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    prev: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
-    next: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    prev: svg('<path d="M15 5l-7 7 7 7"/>'),
+    next: svg('<path d="M9 5l7 7-7 7"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>')
   };
+  var NAV_IC = {
+    foryou: svg('<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>'),
+    Movie: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'),
+    Series: svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>'),
+    Animation: svg('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01"/>'),
+    profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')
+  };
+  var LOAD_MSGS = ["Reading your taste", "Searching thousands of titles", "Looking for new releases", "Ranking your matches"];
 
   /* ---------- storage (best effort) ---------- */
   function persist() { try { sessionStorage.setItem("mm", JSON.stringify({ sel: sel, hid: Array.from(hid) })); } catch (e) {} }
+  function saveRecent() { try { localStorage.setItem("mm-recent", JSON.stringify(recent)); } catch (e) {} }
   function restore() {
     try {
       var s = JSON.parse(sessionStorage.getItem("mm") || "null");
@@ -49,11 +57,18 @@
         hid = new Set((s.hid || []).filter(function (k) { return byId.has(k); }));
       }
     } catch (e) {}
+    try { recent = (JSON.parse(localStorage.getItem("mm-recent") || "[]") || []).filter(function (x) { return typeof x === "string"; }).slice(0, 8); } catch (e) {}
+  }
+  function addRecent(q) {
+    q = (q || "").trim();
+    if (q.length < 2) return;
+    recent = [q].concat(recent.filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); })).slice(0, 8);
+    saveRecent();
   }
 
   /* ---------- posters ---------- */
   function fbHtml(title, year) {
-    return '<div class="fb" style="--h:' + hue(String(title)) + '"><span class="fb-title">' + esc(title) + '</span>' + (year ? '<span class="fb-year">' + esc(year) + '</span>' : "") + "</div>";
+    return '<div class="fb" style="--h:' + hue(String(title)) + '"><span class="fb-title">' + esc(title) + '</span>' + (year ? '<span class="fb-year">' + esc(year) + "</span>" : "") + "</div>";
   }
   function art(m, cls, extra, eager) {
     var has = !!m.poster;
@@ -70,20 +85,34 @@
     img.src = FALLBACK;
   };
 
-  /* ---------- views, history ---------- */
-  function onScroll() { $("top").classList.toggle("solid", view !== "results" || tab !== "foryou" || window.scrollY > 40); }
+  /* ---------- which screen is showing ---------- */
+  function onScroll() { $("top").classList.toggle("solid", view !== "results" || profileOn || tab !== "foryou" || window.scrollY > 40); }
+  function applyVis() {
+    var main = view === "pick" || view === "results";
+    $("view-pick").hidden = !(view === "pick" && !profileOn);
+    $("view-loading").hidden = view !== "loading";
+    $("view-results").hidden = !(view === "results" && !profileOn);
+    $("view-error").hidden = view !== "error";
+    $("view-profile").hidden = !(profileOn && main);
+    $("bar").hidden = !(view === "pick" && !profileOn);
+    $("bnav").hidden = !main;
+    $("btn-edit").hidden = !(view === "results" && !profileOn);
+    $("btn-search").hidden = !main;
+    document.body.classList.toggle("is-pick", view === "pick" && !profileOn);
+    document.body.classList.toggle("is-results", main);
+    if (!(view === "results" && !profileOn)) clearInterval(carT);
+  }
   function showView(v) {
-    view = v;
-    ["pick", "loading", "results", "error"].forEach(function (n) { $("view-" + n).hidden = n !== v; });
-    $("bar").hidden = v !== "pick";
-    $("btn-edit").hidden = v !== "results";
-    $("bnav").hidden = v !== "results";
-    document.body.classList.toggle("is-pick", v === "pick");
-    document.body.classList.toggle("is-results", v === "results");
-    if (v !== "results") clearInterval(carT);
+    view = v; profileOn = false;
+    applyVis();
     if (v === "pick") { syncCards(); renderBar(); }
-    onScroll();
-    if (typeof watch === "function" && io) watch();
+    renderNav(); onScroll(); watch();
+  }
+  function showProfile(on) {
+    profileOn = on;
+    if (on) renderProfile();
+    applyVis(); renderNav(); onScroll(); watch();
+    window.scrollTo(0, 0);
   }
   function toPick() {
     showView("pick");
@@ -92,93 +121,226 @@
   }
   window.addEventListener("popstate", function () {
     if (sheetOpen) { hideSheet(); return; }
+    if (searchOpen) { hideSearch(); return; }
     if (view !== "pick") { pushedR = false; showView("pick"); window.scrollTo(0, pickY); }
   });
   window.addEventListener("scroll", onScroll, { passive: true });
 
-  /* ---------- pick view ---------- */
+  /* ---------- bottom navigation ---------- */
   function categories() {
     var seen = {};
     DATA.forEach(function (m) { seen[catOf(m)] = 1; });
     return CAT_ORDER.filter(function (c) { return seen[c]; });
   }
-  function inCat(m) { return !cat || catOf(m) === cat; }
-  function genreList() {
-    var n = {};
-    DATA.forEach(function (m) { if (inCat(m)) (m.genres || []).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
-    return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 14);
+  function renderNav() {
+    if (view !== "pick" && view !== "results") return;
+    var cs = categories();
+    if (view === "results") cs = cs.filter(function (c) { return recs.some(function (r) { return catOf(r.m) === c; }); });
+    var cur = profileOn ? "profile" : view === "pick" ? (cat || "home") : (tab === "foryou" ? "home" : tab);
+    function b(key, label, ic, badge) {
+      return '<button class="nb" role="tab" type="button" data-nav="' + esc(key) + '" aria-selected="' + (cur === key) + '">' + NAV_IC[ic] +
+        (badge ? '<i class="nb-badge">' + badge + "</i>" : "") + "<span>" + esc(label) + "</span></button>";
+    }
+    var h = b("home", "Home", "foryou");
+    if (cs.length > 1) cs.forEach(function (c) { h += b(c, CAT_LABEL[c], c); });
+    $("bnav").innerHTML = h + b("profile", "Profile", "profile", sel.length || "");
   }
-  function filtered() {
-    var q = query.trim().toLowerCase();
-    return DATA.filter(function (m) {
-      return inCat(m) && (!genre || (m.genres || []).indexOf(genre) >= 0) && (!q || m.title.toLowerCase().indexOf(q) >= 0);
-    });
+  function onNav(key) {
+    if (key === "profile") { if (!profileOn) showProfile(true); else window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    var wasP = profileOn;
+    if (profileOn) { profileOn = false; applyVis(); }
+    if (view === "pick") {
+      var next = key === "home" ? "" : key;
+      if (!wasP && next === cat) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      cat = next; shown = PAGE; renderPick(); renderNav(); watch(); window.scrollTo(0, 0);
+    } else {
+      var t = key === "home" ? "foryou" : key;
+      if (!wasP && t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      tab = t; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0);
+    }
   }
-  function chipHtml(label, attr, val, on) {
-    return '<button class="chip" type="button" ' + attr + '="' + esc(val) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>";
-  }
-  function renderCats() {
-    var cs = categories(), el = $("cats");
-    el.hidden = cs.length < 2;
-    el.innerHTML = chipHtml("All", "data-c", "", !cat) + cs.map(function (c) { return chipHtml(CAT_LABEL[c], "data-c", c, cat === c); }).join("");
-  }
-  function renderChips() {
-    $("chips").innerHTML = chipHtml("All genres", "data-g", "", !genre) + genreList().map(function (g) { return chipHtml(g, "data-g", g, genre === g); }).join("");
-  }
+
+  /* ---------- pick screen ---------- */
   function cardHtml(m) {
     var k = String(m.id), on = sel.indexOf(k) >= 0;
     return '<button class="card' + (on ? " is-selected" : "") + '" type="button" data-id="' + esc(k) + '" aria-pressed="' + on +
-      '" aria-label="' + esc(m.title + (m.year ? " (" + m.year + ")" : "")) + '">' + art(m, "", '<span class="check">' + IC.check + "</span>") + "</button>";
+      '" aria-label="' + esc(m.title + (m.year ? " (" + m.year + ")" : "")) + '">' +
+      art(m, "", '<span class="check">' + IC.check + '</span><span class="info" data-info="' + esc(k) + '" role="button" aria-label="Details for ' + esc(m.title) + '">i</span>') + "</button>";
   }
-  function renderGrid() {
-    var list = filtered();
-    $("grid").innerHTML = list.length ? list.slice(0, shown).map(cardHtml).join("") : '<p class="empty">Nothing matches. Try another word or clear the filters.</p>';
-    gridMore = shown < list.length;
+  function browseRow(title, list, see) {
+    return '<section class="row brow"><div class="row-head"><h2>' + esc(title) + "</h2>" +
+      (see ? '<button class="see" type="button" data-see="' + esc(see) + '">See all</button>' : "") +
+      '</div><div class="scroller">' + list.map(cardHtml).join("") + "</div></section>";
+  }
+  function genreList(limit) {
+    var n = {};
+    DATA.forEach(function (m) { (m.genres || []).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
+    return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, limit || 14);
+  }
+  function renderBrowse() {
+    var h = browseRow("Popular right now", DATA.slice(0, 24), "");
+    var fresh = DATA.filter(function (m) { return m.isNew; }).slice(0, 24);
+    if (fresh.length >= 6) h += browseRow("New releases", fresh, "");
+    var cs = categories();
+    if (cs.length > 1) cs.forEach(function (c) {
+      h += browseRow("Popular " + CAT_LABEL[c].toLowerCase(), DATA.filter(function (m) { return catOf(m) === c; }).slice(0, 24), "c:" + c);
+    });
+    genreList(6).forEach(function (g) {
+      h += browseRow(g, DATA.filter(function (m) { return (m.genres || []).indexOf(g) >= 0; }).slice(0, 24), "g:" + g);
+    });
+    $("browse").innerHTML = h || '<p class="empty">No titles yet. Run the catalog builder (see README).</p>';
+  }
+  function renderPick() {
+    var home = !cat;
+    $("pick-intro").hidden = !home;
+    $("cat-title").hidden = home;
+    $("browse").hidden = !home; $("grid").hidden = home;
+    if (home) { renderBrowse(); gridMore = false; }
+    else {
+      $("cat-title").textContent = CAT_LABEL[cat] || cat;
+      var list = DATA.filter(function (m) { return catOf(m) === cat; });
+      $("grid").innerHTML = list.slice(0, shown).map(cardHtml).join("");
+      gridMore = shown < list.length;
+    }
     watch();
   }
-  /* infinite scroll: a sentinel below the list loads the next page when it nears the screen */
-  var gridMore = false, io = null;
-  function loadMore() {
-    if (view === "pick" && gridMore) { shown += PAGE; renderGrid(); }
-    else if (view === "results" && tab !== "foryou" && tabMore()) { tabShown += TABPAGE; renderTab(); }
-  }
-  function watch() {
-    if (!("IntersectionObserver" in window)) { gridMore = false; shown = 1e9; renderGridNow(); return; }
-    if (!io) io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) loadMore(); }, { rootMargin: "900px 0px" });
-    io.disconnect();
-    var t = view === "pick" ? $("sentinel") : $("tab-sentinel");
-    if (t) io.observe(t);
-  }
-  function renderGridNow() { $("grid").innerHTML = filtered().map(cardHtml).join(""); }
-  function tabMore() { return recs.filter(function (r) { return catOf(r.m) === tab; }).length > tabShown; }
   function syncCards() {
-    Array.prototype.forEach.call($("grid").querySelectorAll(".card"), function (c) {
+    Array.prototype.forEach.call(document.querySelectorAll("#view-pick .card, #sp .card"), function (c) {
       var on = sel.indexOf(c.dataset.id) >= 0;
       c.classList.toggle("is-selected", on);
       c.setAttribute("aria-pressed", on);
     });
   }
   function renderBar() {
-    var n = sel.length;
-    $("stack").innerHTML = sel.slice(-4).map(function (k) {
-      var m = byId.get(k);
-      return '<button class="mini" type="button" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>";
-    }).join("");
-    var d = "";
-    for (var i = 0; i < Math.max(MIN, 3); i++) d += '<i class="' + (i < n ? "on" : "") + '"></i>';
-    $("dots").innerHTML = d;
-    $("bar-count").textContent = n === 0 ? "Pick " + MIN + " to start" : n < MIN ? (MIN - n) + " more to go" : n + " picked";
-    $("go").disabled = n < MIN;
+    var n = sel.length, h = "";
+    for (var i = 0; i < MIN; i++) {
+      var k = sel[i], m = k && byId.get(k);
+      h += m ? '<button class="slot filled' + (k === just ? " just" : "") + '" type="button" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
+             : '<span class="slot">' + IC.plus + "</span>";
+    }
+    if (n > MIN) h += '<button class="slot extra" type="button" data-nav="profile" aria-label="See all your picks">+' + (n - MIN) + "</button>";
+    $("slots").innerHTML = h;
+    var ready = n >= MIN, go = $("go");
+    go.disabled = !ready;
+    go.classList.toggle("ready", ready);
+    $("go-label").textContent = ready ? "Show my picks" : n === 0 ? "Pick " + MIN + " to start" : "Pick " + (MIN - n) + " more";
+    $("go-arrow").hidden = !ready;
   }
   function toggle(k) {
     var i = sel.indexOf(k);
-    if (i >= 0) sel.splice(i, 1); else { sel.push(k); hid.delete(k); }
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
-    persist(); syncCards(); renderBar();
-    var el = $("grid").querySelector('.card[data-id="' + k + '"]');
-    if (el && i < 0) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+    if (i >= 0) { sel.splice(i, 1); just = ""; } else { sel.push(k); hid.delete(k); just = k; }
+    try { if (navigator.vibrate) navigator.vibrate(i >= 0 ? 6 : 12); } catch (e) {}
+    persist(); syncCards(); renderBar(); renderNav();
+    if (searchOpen) renderSearchDone();
+    clearTimeout(justT); justT = setTimeout(function () { just = ""; }, 500);
+    if (i < 0) Array.prototype.forEach.call(document.querySelectorAll('.card[data-id="' + k + '"]'), function (el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); });
+    if (profileOn) renderProfile();
   }
-  function resetPaging() { shown = PAGE; renderGrid(); }
+
+  /* ---------- endless scrolling ---------- */
+  function sentinel() {
+    if (searchOpen) return $("sp-sentinel");
+    if (profileOn) return null;
+    if (view === "pick") return $("sentinel");
+    if (view === "results" && tab !== "foryou") return $("tab-sentinel");
+    return null;
+  }
+  function loadMore() {
+    if (searchOpen) { if (spMore) { spShown += PAGE; renderSearch(true); } }
+    else if (view === "pick" && gridMore) { shown += PAGE; renderPick(); }
+    else if (view === "results" && tab !== "foryou" && tabMore()) { tabShown += TABPAGE; renderTab(); }
+  }
+  function watch() {
+    if (!("IntersectionObserver" in window)) return;
+    if (!io) io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) loadMore(); }, { rootMargin: "900px 0px" });
+    io.disconnect();
+    var t = sentinel();
+    if (t) io.observe(t);
+  }
+  function tabMore() { return recs.filter(function (r) { return catOf(r.m) === tab; }).length > tabShown; }
+
+  /* ---------- search page ---------- */
+  var spMore = false;
+  function studiosOf(m) {
+    var k = String(m.id), s = studioCache.get(k);
+    if (s == null) { s = (m.studios || []).join(" | ").toLowerCase(); studioCache.set(k, s); }
+    return s;
+  }
+  function searchList(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    var hits = [];
+    DATA.forEach(function (m, i) {
+      var t = m.title.toLowerCase(), r = -1;
+      if (t.indexOf(q) === 0) r = 0;
+      else if (t.indexOf(" " + q) >= 0 || t.indexOf(q) >= 0) r = 1;
+      else if (String(m.year || "") === q || (m.genres || []).some(function (g) { return g.toLowerCase().indexOf(q) === 0; }) || studiosOf(m).indexOf(q) >= 0) r = 2;
+      if (r >= 0) hits.push([r, i, m]);
+    });
+    hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    return hits.map(function (x) { return x[2]; });
+  }
+  function chip(label, attr, val) { return '<button class="chip" type="button" ' + attr + '="' + esc(val) + '">' + esc(label) + "</button>"; }
+  function spCard(m) {
+    if (view === "pick") return cardHtml(m);
+    var r = recMap.get(String(m.id));
+    return rcard({ m: m, id: String(m.id), match: r && r.match });
+  }
+  function renderSearchDone() {
+    var d = $("sp-done");
+    d.hidden = view !== "pick";
+    d.innerHTML = '<span><b>' + sel.length + "</b> of " + MIN + " picked</span>" + '<button class="cta' + (sel.length >= MIN ? " ready" : "") + '" type="button" data-sp="done">Done</button>';
+  }
+  function renderSearch(more) {
+    var q = sq.trim(), body = $("sp-body"), h = "";
+    renderSearchDone();
+    if (!q) {
+      if (recent.length) h += '<div class="sp-sec"><div class="sp-head"><h3>Recent searches</h3><button class="see" type="button" data-sp="clearrecent">Clear</button></div><div class="wrapchips">' +
+        recent.map(function (r) { return chip(r, "data-sq", r); }).join("") + "</div></div>";
+      var br = BRANDS.filter(function (b) { return DATA.filter(function (m) { return studiosOf(m).indexOf(b[1]) >= 0; }).length >= 3; });
+      if (br.length) h += '<div class="sp-sec"><h3>Studios and channels</h3><div class="wrapchips">' + br.map(function (b) { return chip(b[0], "data-sq", b[1] === "apple" ? "apple" : b[0].replace(/\.$/, "")); }).join("") + "</div></div>";
+      h += '<div class="sp-sec"><h3>Genres</h3><div class="wrapchips">' + genreList(20).map(function (g) { return chip(g, "data-sq", g); }).join("") + "</div></div>";
+      h += '<div class="sp-sec"><h3>Popular</h3><div class="' + (view === "pick" ? "grid" : "tab-grid") + '">' + DATA.slice(0, 12).map(spCard).join("") + "</div></div>";
+      spMore = false;
+      body.innerHTML = h;
+    } else {
+      var list = searchList(q);
+      spMore = spShown < list.length;
+      if (!list.length) h = '<div class="empty"><p>Nothing matches “' + esc(q) + '”.</p><p>Check the spelling, or try a genre or a studio like Disney or HBO.</p></div>';
+      else h = '<p class="sp-count">' + list.length + (list.length === 1 ? " title" : " titles") + ' for “' + esc(q) + '”</p><div class="' + (view === "pick" ? "grid" : "tab-grid") + '">' + list.slice(0, spShown).map(spCard).join("") + "</div>";
+      body.innerHTML = h;
+    }
+    if (!more) $("sp").scrollTop = 0;
+    watch();
+  }
+  function openSearch(q, focus) {
+    if (searchOpen) return;
+    searchOpen = true; sq = q || ""; spShown = PAGE;
+    $("search").value = sq; $("search-clear").hidden = !sq;
+    $("sp").hidden = false;
+    document.body.style.overflow = "hidden";
+    history.pushState({ v: "sp" }, ""); spPushed = true;
+    renderSearch();
+    if (focus !== false) { try { $("search").focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function hideSearch() {
+    searchOpen = false; spPushed = false;
+    $("sp").hidden = true;
+    if (!sheetOpen) document.body.style.overflow = "";
+    syncCards(); renderBar(); renderNav();
+    if (profileOn) renderProfile();
+    watch();
+  }
+  function closeSearch() {
+    if (!searchOpen) return;
+    addRecent(sq);
+    if (spPushed) { spPushed = false; history.back(); } else hideSearch();
+  }
+  function setQuery(q) {
+    sq = q; spShown = PAGE;
+    $("search").value = q; $("search-clear").hidden = !q;
+    renderSearch();
+  }
 
   /* ---------- recommendations ---------- */
   function compute() {
@@ -219,7 +381,7 @@
   }
   function refresh() {
     var y = window.scrollY;
-    compute().then(function () { renderResults(); window.scrollTo(0, y); })
+    return compute().then(function () { renderResults(); if (!profileOn) window.scrollTo(0, y); })
       .catch(function () { toast("Couldn't update your picks. Try again."); });
   }
 
@@ -227,7 +389,7 @@
   function metaHtml(m, match) {
     return (match ? '<span class="match">' + match + "% match</span>" : "") +
       (m.year ? "<span>" + esc(m.year) + "</span>" : "") +
-      "<span>" + esc(CAT_ONE[catOf(m)]) + "</span>" +
+      "<span>" + esc(CAT_ONE[catOf(m)] || "Title") + "</span>" +
       (m.rating ? '<span class="rate">&#9733; ' + Number(m.rating).toFixed(1) + "</span>" : "");
   }
   function heroHtml(r, i) {
@@ -247,13 +409,6 @@
     var n = Math.min(5, recs.length), slides = "", dots = "";
     for (var i = 0; i < n; i++) { slides += heroHtml(recs[i], i); dots += '<i class="' + (i === 0 ? "on" : "") + '"></i>'; }
     return '<div class="hero-wrap" id="hero"><div class="hero-car" id="hero-car">' + slides + '</div>' + (n > 1 ? '<div class="hero-dots" id="hero-dots">' + dots + "</div>" : "") + "</div>";
-  }
-  function navHtml() {
-    var cs = categories().filter(function (c) { return recs.some(function (r) { return catOf(r.m) === c; }); });
-    function b(key, label, ic) { return '<button class="nb" role="tab" type="button" data-tab="' + esc(key) + '" aria-selected="' + (tab === key) + '">' + (NAV_IC[ic] || NAV_IC.Movie) + "<span>" + esc(label) + "</span></button>"; }
-    var h = b("foryou", "Home", "foryou");
-    if (cs.length > 1) cs.forEach(function (c) { h += b(c, CAT_LABEL[c], c); });
-    return h + b("picks", "My picks", "picks");
   }
   function rcard(r, o) {
     o = o || {};
@@ -283,13 +438,7 @@
   function renderTab() {
     var b = $("tab-body"), html = "";
     rowN = 0;
-    if (tab === "picks") {
-      html += '<h2 class="tab-head">My picks</h2><p class="row-sub">Tap a title for details, or the x to remove it.</p><div class="tab-grid picks-grid">' + sel.map(function (k) {
-        var m = byId.get(k);
-        return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
-          '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
-      }).join("") + '</div><div class="wrap picks-add"><button class="btn btn-primary" type="button" data-act="addmore">Add more titles</button></div>';
-    } else if (tab === "foryou") {
+    if (tab === "foryou") {
       html += picksHtml();
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
@@ -305,7 +454,7 @@
       });
     } else {
       var list = recs.filter(function (r) { return catOf(r.m) === tab; });
-      html += '<h2 class="tab-head">' + esc(CAT_ROW[tab]) + '</h2><div class="tab-grid">' + list.slice(0, tabShown).map(function (r) { return rcard(r); }).join("") + "</div>";
+      html += '<h2 class="tab-head">' + esc(CAT_ROW[tab] || tab) + '</h2><div class="tab-grid">' + list.slice(0, tabShown).map(function (r) { return rcard(r); }).join("") + "</div>";
       html += '<div id="tab-sentinel" class="sentinel" aria-hidden="true"></div>';
     }
     b.innerHTML = html;
@@ -343,24 +492,57 @@
     ["touchstart", "pointerdown", "wheel"].forEach(function (ev) { car.addEventListener(ev, function () { clearInterval(carT); }, { passive: true }); });
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (n > 1 && !reduce) carT = setInterval(function () {
-      if (view !== "results" || tab !== "foryou" || sheetOpen) return;
+      if (view !== "results" || profileOn || tab !== "foryou" || sheetOpen || searchOpen) return;
       car.scrollTo({ left: ((carI + 1) % n) * car.clientWidth, behavior: "smooth" });
     }, 5500);
     ambientFor(0);
   }
   function renderResults() {
-    var valid = tab === "foryou" || tab === "picks" || recs.some(function (r) { return catOf(r.m) === tab; });
-    if (!valid) tab = "foryou";
+    if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
     $("results-body").innerHTML = (tab === "foryou" ? heroCarousel() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
-    $("bnav").innerHTML = navHtml();
+    renderNav();
     renderTab();
     wireCarousel();
     onScroll();
   }
 
+  /* ---------- profile ---------- */
+  function renderProfile() {
+    var n = sel.length, nh = hid.size, h = "";
+    h += '<div class="pf-head"><div class="avatar">' + NAV_IC.profile + '</div><div><h1>Your taste</h1><p>' + n + (n === 1 ? " pick" : " picks") + (nh ? " · " + nh + " hidden" : "") + "</p></div></div>";
+    if (n) {
+      var cnt = {};
+      sel.forEach(function (k) { (byId.get(k).genres || []).forEach(function (g) { cnt[g] = (cnt[g] || 0) + 1; }); });
+      var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 5), mx = top.length ? cnt[top[0]] : 1;
+      if (top.length) h += '<section class="pf-sec"><h2>You like</h2>' + top.map(function (g) {
+        return '<div class="gbar"><span>' + esc(g) + '</span><i style="--w:' + Math.round(cnt[g] / mx * 100) + '%"></i></div>';
+      }).join("") + "</section>";
+      h += '<section class="pf-sec"><h2>Your picks</h2><div class="tab-grid picks-grid">' + sel.map(function (k) {
+        var m = byId.get(k);
+        return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
+          '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
+      }).join("") + "</div>";
+      if (view === "pick") h += '<div class="pf-cta"><button class="cta' + (n >= MIN ? " ready" : "") + '" type="button" data-pf="go"' + (n >= MIN ? "" : " disabled") + ">" +
+        (n >= MIN ? "Show my picks" + IC.arrow : "Pick " + (MIN - n) + " more") + "</button></div>";
+      h += "</section>";
+    } else {
+      h += '<section class="pf-sec"><p class="pf-empty">Nothing picked yet. Choose a few titles you love on Home and your taste shows up here.</p><div class="pf-cta"><button class="cta ready" type="button" data-nav="home">Browse titles</button></div></section>';
+    }
+    if (nh) h += '<section class="pf-sec"><h2>Hidden for you</h2>' + Array.from(hid).map(function (k) {
+      var m = byId.get(k);
+      return '<div class="pf-row"><div class="pf-thumb">' + art(m, "", "", false) + '</div><span>' + esc(m.title) + '</span><button class="see" type="button" data-unhide="' + esc(k) + '">Show again</button></div>';
+    }).join("") + "</section>";
+    if (recent.length) h += '<section class="pf-sec"><div class="sp-head"><h2>Recent searches</h2><button class="see" type="button" data-pf="clearrecent">Clear</button></div><div class="wrapchips">' +
+      recent.map(function (r) { return chip(r, "data-sq", r); }).join("") + "</div></section>";
+    h += '<section class="pf-sec"><button class="btn btn-ghost" type="button" data-pf="restart">Start over</button>' +
+      '<p class="pf-note">Tip: on your phone, use “Add to Home Screen” in the browser menu to open MovieMatch like an app.</p>' +
+      '<p class="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></section>';
+    $("profile-body").innerHTML = h;
+  }
+
   /* ---------- detail sheet ---------- */
   function sheetHtml(m) {
-    var k = String(m.id), liked = sel.indexOf(k) >= 0, hidd = hid.has(k), r = recMap.get(k);
+    var k = String(m.id), liked = sel.indexOf(k) >= 0, hidd = hid.has(k), r = recMap.get(k), st = (m.studios || []).slice(0, 3).join(", ");
     return '<div class="sheet-media"><div class="blur" style="background-image:url(\'' + esc(m.poster || FALLBACK) + '\')"></div>' +
       (m.backdrop ? '<img class="bd" src="' + esc(m.backdrop) + '" alt="" onerror="this.remove()">' : "") + art(m, "card-art", "", true) + "</div>" +
       '<div class="sheet-main"><h2>' + esc(m.title) + '</h2><div class="meta">' + metaHtml(m, r && r.match) + "</div>" +
@@ -369,8 +551,9 @@
       (liked ? '<button class="btn btn-glass on" type="button" data-act="unlike" data-id="' + esc(k) + '">' + IC.check + " In your picks</button>"
              : '<button class="btn btn-primary" type="button" data-act="like" data-id="' + esc(k) + '">I like this</button>') +
       (hidd ? '<button class="btn btn-ghost" type="button" data-act="unhide" data-id="' + esc(k) + '">Show again</button>'
-            : '<button class="btn btn-ghost" type="button" data-act="hide" data-id="' + esc(k) + '">Not for me</button>') +
+            : view === "pick" ? "" : '<button class="btn btn-ghost" type="button" data-act="hide" data-id="' + esc(k) + '">Not for me</button>') +
       "</div>" + (m.overview ? '<p class="ov">' + esc(m.overview) + "</p>" : "") +
+      (st ? '<p class="studio">' + esc(st) + "</p>" : "") +
       '<div id="similar"></div></div>';
   }
   function openSheet(k) {
@@ -391,8 +574,8 @@
       history.pushState({ v: "s" }, ""); sheetPushed = true;
       $("sheet-close").focus({ preventScroll: true });
     }
-    var liked = Array.from(hid).map(function (x) { return byId.get(x).id; });
-    Recommender.recommend([m.id], { k: 40, disliked: liked }).then(function (list) {
+    var dis = Array.from(hid).map(function (x) { return byId.get(x).id; });
+    Recommender.recommend([m.id], { k: 40, disliked: dis }).then(function (list) {
       if (sheetId !== k || !sheetOpen) return;
       var out = [];
       (list || []).forEach(function (r) {
@@ -405,7 +588,7 @@
   function hideSheet() {
     sheetOpen = false; sheetPushed = false; sheetId = null;
     $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open");
-    document.body.style.overflow = "";
+    if (!searchOpen) document.body.style.overflow = "";
     clearTimeout(hideT);
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
@@ -423,68 +606,86 @@
     toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
   function act(a, k) {
-    if (a === "like") { if (sel.indexOf(k) < 0) sel.push(k); hid.delete(k); toast("Added to your picks"); }
+    if (a === "like") { if (sel.indexOf(k) < 0) { sel.push(k); just = k; } hid.delete(k); toast("Added to your picks"); }
     else if (a === "unlike") { sel = sel.filter(function (x) { return x !== k; }); toast("Removed from your picks"); }
     else if (a === "hide") { hid.add(k); sel = sel.filter(function (x) { return x !== k; }); toast("Hidden from your list"); }
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
     persist();
     if (sheetOpen) closeSheet();
-    if (!sel.length) { toPick(); return; }
-    refresh();
+    if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) renderSearchDone(); return; }
+    if (!sel.length) { var wasP = profileOn; toPick(); if (wasP) showProfile(true); return; }
+    refresh().then(function () { if (profileOn) renderProfile(); });
+  }
+  function restart() {
+    sel = []; hid = new Set(); persist(); pickY = 0; cat = ""; shown = PAGE; just = "";
+    if (view === "pick") { showView("pick"); renderPick(); window.scrollTo(0, 0); }
+    else { toPick(); renderPick(); window.scrollTo(0, 0); }
   }
   function onAction(e) {
-    var t = e.target.closest("[data-act],[data-open],[data-unlike],[data-tab],.arrow");
+    var inf = e.target.closest(".info");
+    if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
+    var t = e.target.closest("[data-act],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
     if (t.classList.contains("arrow")) {
       var sc = t.parentNode.querySelector(".scroller");
       sc.scrollBy({ left: (t.classList.contains("next") ? 1 : -1) * sc.clientWidth * 0.85, behavior: "smooth" });
-    } else if (t.dataset.tab != null) {
-      if (t.dataset.tab !== tab) { tab = t.dataset.tab; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0); }
-      else window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (t.dataset.nav) {
+      onNav(t.dataset.nav);
+    } else if (t.dataset.sq != null) {
+      if (searchOpen) setQuery(t.dataset.sq); else openSearch(t.dataset.sq, false);
+    } else if (t.dataset.see) {
+      var p = t.dataset.see.split(":");
+      if (p[0] === "c") onNav(p[1]); else openSearch(p[1], false);
+    } else if (t.dataset.sp === "done") {
+      closeSearch();
+    } else if (t.dataset.sp === "clearrecent" || t.dataset.pf === "clearrecent") {
+      recent = []; saveRecent(); if (searchOpen) renderSearch(); if (profileOn) renderProfile();
+    } else if (t.dataset.pf === "go") {
+      go();
+    } else if (t.dataset.pf === "restart") {
+      restart();
+    } else if (t.dataset.unhide) {
+      act("unhide", t.dataset.unhide);
     } else if (t.dataset.open) {
+      if (searchOpen) addRecent(sq);
       openSheet(t.dataset.open);
     } else if (t.dataset.unlike) {
       act("unlike", t.dataset.unlike);
-    } else if (t.dataset.act === "addmore") {
-      toPick();
     } else if (t.dataset.act) {
       act(t.dataset.act, t.dataset.id);
+    } else if (t.classList.contains("card")) {
+      toggle(t.dataset.id);
     }
   }
 
   /* ---------- wiring ---------- */
   function init() {
     restore();
-    renderCats(); renderChips(); renderGrid(); renderBar(); showView("pick");
+    renderPick(); renderBar(); showView("pick");
 
-    var timer = 0;
-    $("search").addEventListener("input", function (e) {
-      clearTimeout(timer);
-      timer = setTimeout(function () { query = e.target.value; resetPaging(); }, 120);
-    });
-    $("search").addEventListener("keydown", function (e) { if (e.key === "Enter") e.target.blur(); });
-    $("cats").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-c]"); if (!b) return;
-      cat = b.dataset.c; genre = ""; shown = PAGE; renderCats(); renderChips(); renderGrid();
-    });
-    $("chips").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-g]"); if (!b) return;
-      genre = b.dataset.g; shown = PAGE; renderChips(); renderGrid();
-    });
-    $("grid").addEventListener("click", function (e) {
-      var c = e.target.closest(".card"); if (c) toggle(c.dataset.id);
-    });
-    $("stack").addEventListener("click", function (e) {
-      var c = e.target.closest(".mini"); if (c) toggle(c.dataset.id);
+    ["view-pick", "results-body", "bnav", "sheet-scroll", "profile-body", "sp"].forEach(function (id) { $(id).addEventListener("click", onAction); });
+    $("slots").addEventListener("click", function (e) {
+      var s = e.target.closest(".slot.filled"); if (s) toggle(s.dataset.id);
+      else { var x = e.target.closest("[data-nav]"); if (x) onNav(x.dataset.nav); }
     });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);
     $("btn-edit").addEventListener("click", toPick);
-    $("btn-restart").addEventListener("click", function () {
-      sel = []; hid = new Set(); persist(); pickY = 0; toPick(); window.scrollTo(0, 0);
+    $("btn-search").addEventListener("click", function () { openSearch("", true); });
+    $("sp-back").addEventListener("click", closeSearch);
+    $("sheet-close").addEventListener("click", closeSheet);
+    $("sheet-bg").addEventListener("click", closeSheet);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sheetOpen) closeSheet(); else closeSearch(); } });
+
+    var inp = $("search"), timer = 0;
+    inp.addEventListener("input", function (e) {
+      $("search-clear").hidden = !e.target.value;
+      clearTimeout(timer);
+      timer = setTimeout(function () { sq = e.target.value; spShown = PAGE; renderSearch(); }, 120);
     });
-    $("results-body").addEventListener("click", onAction);
-    $("bnav").addEventListener("click", onAction);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { addRecent(inp.value); e.target.blur(); } });
+    $("search-clear").addEventListener("click", function () { setQuery(""); inp.focus(); });
+
     var sh = $("sheet"), y0 = 0, dy = 0, drag = false;       // drag the sheet down to close it
     sh.addEventListener("touchstart", function (e) {
       if (window.innerWidth >= 800) return;
@@ -502,10 +703,6 @@
       if (dy > 120) closeSheet();
       dy = 0;
     });
-    $("sheet-scroll").addEventListener("click", onAction);
-    $("sheet-close").addEventListener("click", closeSheet);
-    $("sheet-bg").addEventListener("click", closeSheet);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
   }
   init();
 })();

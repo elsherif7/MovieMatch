@@ -41,6 +41,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from catalog_db import save_catalog
+from catalog_db import DB, load as load_db
+from studios import fill as fill_studios
 from tmdb_common import DATA, IMG_DIR, ROOT, Tmdb, load_key, read_movies
 
 NO_TV = "10763,10764,10767"           # TMDB genre ids: News, Reality, Talk
@@ -233,6 +235,7 @@ def main():
     ap.add_argument("--series", type=int, default=300)
     ap.add_argument("--korean", type=int, default=0, help="Korean dramas")
     ap.add_argument("--turkish", type=int, default=0, help="Turkish series")
+    ap.add_argument("--skip-studios", action="store_true", help="do not fetch studio / network names (used for searching by company)")
     ap.add_argument("--no-must-have", action="store_true", help="ignore data/must_have.txt")
     ap.add_argument("--new", type=int, default=40, help="recent releases (half movies, half series)")
     ap.add_argument("--max-rating", default="PG-13", choices=["G", "PG", "PG-13", "R", "any"],
@@ -309,8 +312,17 @@ def main():
         if "Generated" not in read_movies()[0]:
             shutil.copy(DATA, os.path.join(ROOT, "data", "movies.previous.js"))
             print("Saved your old list as data/movies.previous.js")
+    if os.path.isfile(DB):                           # studio names fetched on an earlier run are kept
+        old = {m["id"]: m["studios"] for m in load_db() if "studios" in m}
+        for m in catalog:
+            if m["id"] in old:
+                m["studios"] = old[m["id"]]
     save_catalog(catalog)
     print("Saved %d titles to data/catalog.db and data/movies.js" % len(catalog))
+    if not args.skip_studios:
+        n = fill_studios(tmdb, catalog)
+        save_catalog(catalog)
+        print("Studio / network names: %d titles looked up (search by Disney, Marvel, HBO, Netflix ... works)." % n)
 
     if not args.skip_images:
         os.makedirs(IMG_DIR, exist_ok=True)
