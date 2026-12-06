@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- This product uses the TMDB API but is not endorsed or certified by TMDB. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -10,16 +11,17 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="images/icon-192.png">
   <title>MovieMatch - movies and shows picked for you</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc53d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%230c0d1a'/%3E%3C/svg%3E">
+  <link rel="icon" href="images/icon-192.png" type="image/png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="is-pick">
   <header id="top" class="top solid">
     <div class="top-in">
-      <div class="brand" aria-label="MovieMatch">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M12 9l11 7-11 7z"/></svg>
+      <div class="top-l"><button id="btn-back" class="icon-btn" type="button" aria-label="Back to Home page" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="brand" id="btn-brand" type="button" aria-label="MovieMatch home">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="lg-bg" width="32" height="32" rx="8"/><rect class="lg-a" x="6" y="7" width="12" height="18" rx="2.5" transform="rotate(-10 12 16)"/><rect class="lg-b" x="14" y="7" width="12" height="18" rx="2.5" transform="rotate(8 20 16)"/><path class="lg-p" d="M18.6 13.4l5 3.6-5 3.6z"/></svg>
         <span class="wordmark">Movie<b>Match</b></span>
-      </div>
+      </button></div>
       <div class="top-act">
         <button id="btn-edit" class="pill" type="button" hidden>Edit my picks</button>
         <button id="btn-search" class="icon-btn" type="button" aria-label="Search">
@@ -30,6 +32,15 @@
   </header>
 
   <main>
+    <!-- 0. About: Home + How it works -->
+    <section id="view-about" hidden>
+      <div class="ab-tabs" role="tablist" aria-label="About">
+        <button class="ab-tab" type="button" role="tab" data-ab="home">Home</button>
+        <button class="ab-tab" type="button" role="tab" data-ab="how">How it works</button>
+      </div>
+      <div id="about-body"></div>
+    </section>
+
     <!-- 1. Pick -->
     <section id="view-pick">
       <div class="wrap">
@@ -41,22 +52,18 @@
         <div id="browse"></div>
         <div id="grid" class="grid" hidden></div>
         <div id="sentinel" class="sentinel" aria-hidden="true"></div>
-        <p class="credit pick-end">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </div>
     </section>
 
     <!-- 2. Loading -->
     <section id="view-loading" class="center" hidden>
-      <div class="pulse-logo" aria-hidden="true"><svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M12 9l11 7-11 7z"/></svg></div>
+      <div class="pulse-logo" aria-hidden="true"><svg class="logo" viewBox="0 0 32 32"><rect class="lg-bg" width="32" height="32" rx="8"/><rect class="lg-a" x="6" y="7" width="12" height="18" rx="2.5" transform="rotate(-10 12 16)"/><rect class="lg-b" x="14" y="7" width="12" height="18" rx="2.5" transform="rotate(8 20 16)"/><path class="lg-p" d="M18.6 13.4l5 3.6-5 3.6z"/></svg></div>
       <p id="load-msg" role="status">Finding what you'll love</p>
     </section>
 
     <!-- 3. Results -->
     <section id="view-results" hidden>
       <div id="results-body"></div>
-      <div class="wrap end">
-        <p class="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-      </div>
     </section>
 
     <!-- 4. Profile -->

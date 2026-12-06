@@ -162,9 +162,9 @@ so it works with no TMDB account, no key and no TMDB availability. The download 
 4. A movie TMDB cannot find is listed at the end and uses `images/fallback.svg`. To use your own poster, save a JPG in `images/`
    and set that movie's `poster` to its path. Use `--force` only if you want to re-download everything.
 
-**Attribution.** TMDB requires this notice, already in the footer of `index.html`:
-"This product uses the TMDB API but is not endorsed or certified by TMDB." Keep it. As far as I know, TMDB's terms also ask for
-their logo near the notice (for example in an About/Credits spot). Get it from TMDB's brand assets page and add it if you publish the site.
+**Attribution.** "This product uses the TMDB API but is not endorsed or certified by TMDB." The notice is kept in this README and as a
+comment at the top of `index.html`, and is no longer shown on the site's pages. As far as I know, TMDB's terms ask for it to be visible
+in the product, so if you publish the site, consider adding it back in a small About/Credits spot.
 
 ## Plugging in your trained model
 
@@ -228,3 +228,28 @@ Each title stores the studios / channels TMDB lists for it (`studios`). `build_c
 
 Bottom bar on every page: Home, Movies, Series, Animation, Profile. Search (magnifier, top right) is its own page with recent searches,
 studio and genre shortcuts. Profile shows your taste, your picks (remove with the x), hidden titles and Start over.
+
+
+## Home and How it works pages
+
+The site opens on a Home page that explains the project (the cold start problem, similar viewers versus similar stories) and a How it works page with five animated steps. Both are built in `app.js` (`aboutHome`, `aboutHow`). Tap the logo or the info button in the header to come back to them.
+
+The "Made by" band reads from `config.js`: set `supervisor` and `team` there. Empty values are not shown, so nothing is invented.
+
+## The catalog is fixed at the 500 most famous titles
+
+`data/catalog.db` and `data/movies.js` now hold exactly 500 titles (about 300 movies, 110 series and 90 animation), chosen for worldwide fame.
+Do not run `build_catalog.py` again unless you want the catalog to grow beyond this list, because its default quotas add more titles.
+To remove a title: `python tools/catalog_db.py remove <id>` then `python tools/catalog_db.py export`.
+
+## Trailers (very short clips)
+
+Each title's detail sheet can show a **Trailer** button that plays a short clip inside the page, through YouTube's own embedded player
+(free to embed; nothing is downloaded or copied). To add the trailers, run once on your computer:
+
+    python tools/fetch_trailers.py
+
+It looks up one YouTube video id per title on TMDB and saves it in `data/catalog.db` and `data/movies.js`. Titles with no trailer simply
+show no button. The clip length is set in `config.js`: `trailerStart` (second to start at, default 8) and `trailerSeconds` (default 20).
+The player needs the internet and a web address (GitHub Pages is fine). Opening `index.html` straight from a folder (file://) can make
+YouTube refuse to play, so use the GitHub Pages link or `npm start`.

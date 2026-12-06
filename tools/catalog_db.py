@@ -12,7 +12,7 @@ Commands (from the project folder)
   python tools/catalog_db.py remove movie-27205 tv-1399 ...   delete titles and keep them out of future builds
 
 Tables
-  titles(id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, position, embedding, studios)
+  titles(id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, position, embedding, studios, trailer)
   genres(title_id, ord, genre)           one row per genre of a title, `ord` keeps the order
 
 Use it from your model (Python):
@@ -43,7 +43,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS titles (
   id TEXT PRIMARY KEY, tmdb_id INTEGER, media TEXT, category TEXT, title TEXT NOT NULL, year INTEGER,
   rating REAL, overview TEXT, poster TEXT NOT NULL DEFAULT '', backdrop TEXT NOT NULL DEFAULT '',
-  is_new INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0, embedding TEXT, studios TEXT);
+  is_new INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0, embedding TEXT, studios TEXT, trailer TEXT);
 CREATE TABLE IF NOT EXISTS genres (
   title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE, ord INTEGER NOT NULL, genre TEXT NOT NULL,
   PRIMARY KEY (title_id, genre));
@@ -61,6 +61,9 @@ def connect():
     if "studios" not in [r[1] for r in conn.execute("PRAGMA table_info(titles)")]:
         conn.execute("ALTER TABLE titles ADD COLUMN studios TEXT")
         conn.commit()
+    if "trailer" not in [r[1] for r in conn.execute("PRAGMA table_info(titles)")]:
+        conn.execute("ALTER TABLE titles ADD COLUMN trailer TEXT")
+        conn.commit()
     return conn
 
 
@@ -68,21 +71,22 @@ def save(movies):
     """Write the whole catalog to the database (adds, updates and removes rows). Keeps saved embeddings."""
     conn = connect()
     with conn:
-        old = {r[0]: r[1:] for r in conn.execute("SELECT id, embedding, backdrop, studios FROM titles")}
+        old = {r[0]: r[1:] for r in conn.execute("SELECT id, embedding, backdrop, studios, trailer FROM titles")}
         conn.execute("CREATE TEMP TABLE keep (id TEXT PRIMARY KEY)")
         conn.executemany("INSERT OR IGNORE INTO keep VALUES (?)", [(str(m["id"]),) for m in movies])
         conn.execute("DELETE FROM titles WHERE id NOT IN (SELECT id FROM keep)")
         for pos, m in enumerate(movies):
             tid = str(m["id"])
-            kept = old.get(tid, (None, "", None))
+            kept = old.get(tid, (None, "", None, None))
             emb = json.dumps(m["embedding"]) if m.get("embedding") is not None else kept[0]
             back = m["backdrop"] if "backdrop" in m else kept[1]
             stu = json.dumps(m["studios"]) if "studios" in m else kept[2]
+            trl = (m.get("trailer") or "") if "trailer" in m else kept[3]
             conn.execute(
-                "INSERT OR REPLACE INTO titles (id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, position, embedding, studios)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO titles (id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, position, embedding, studios, trailer)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (tid, m.get("tmdbId"), m.get("media"), m.get("category"), m["title"], m.get("year"), m.get("rating"),
-                 m.get("overview", ""), m.get("poster", ""), back or "", 1 if m.get("isNew") else 0, pos, emb, stu))
+                 m.get("overview", ""), m.get("poster", ""), back or "", 1 if m.get("isNew") else 0, pos, emb, stu, trl))
             conn.execute("DELETE FROM genres WHERE title_id = ?", (tid,))
             conn.executemany("INSERT OR IGNORE INTO genres (title_id, ord, genre) VALUES (?,?,?)",
                              [(tid, i, g) for i, g in enumerate(m.get("genres") or [])])
@@ -95,8 +99,8 @@ def load():
     for tid, g in conn.execute("SELECT title_id, genre FROM genres ORDER BY title_id, ord"):
         genres[tid].append(g)
     movies = []
-    for (tid, tmdb, media, cat, title, year, rating, overview, poster, backdrop, is_new, emb, stu) in conn.execute(
-            "SELECT id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, embedding, studios"
+    for (tid, tmdb, media, cat, title, year, rating, overview, poster, backdrop, is_new, emb, stu, trl) in conn.execute(
+            "SELECT id, tmdb_id, media, category, title, year, rating, overview, poster, backdrop, is_new, embedding, studios, trailer"
             " FROM titles ORDER BY position, rowid"):
         m = {"id": tid}
         for k, v in (("tmdbId", tmdb), ("media", media), ("category", cat)):
@@ -110,6 +114,8 @@ def load():
             m["backdrop"] = backdrop
         if stu is not None:
             m["studios"] = json.loads(stu)
+        if trl:
+            m["trailer"] = trl
         m["isNew"] = bool(is_new)
         if emb:
             m["embedding"] = json.loads(emb)
@@ -151,6 +157,7 @@ def stats():
     print("posters saved:   %d   (no poster: %d)" % tuple(conn.execute(
         "SELECT SUM(poster <> ''), SUM(poster = '') FROM titles").fetchone()))
     print("banner images:   %d" % conn.execute("SELECT SUM(backdrop <> '') FROM titles").fetchone()[0])
+    print("with trailer:    %d" % conn.execute("SELECT SUM(COALESCE(trailer, '') <> '') FROM titles").fetchone()[0])
     print("marked new:      %d" % conn.execute("SELECT SUM(is_new) FROM titles").fetchone()[0])
     print("with embedding:  %d" % conn.execute("SELECT COUNT(embedding) FROM titles").fetchone()[0])
     print("genre rows:      %d" % conn.execute("SELECT COUNT(*) FROM genres").fetchone()[0])

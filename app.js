@@ -19,7 +19,7 @@
   var sel = [], hid = new Set(), recent = [];
   var cat = "", shown = PAGE;                            // pick screen: nav tab (cat) and how many posters are drawn
   var recs = [], recMap = new Map(), tab = "foryou", tabShown = TABPAGE;
-  var view = "pick", profileOn = false, pickY = 0, pushedR = false, just = "";
+  var view = "about", aboutTab = "home", aboutPrev = "pick", pushedA = false, profileOn = false, pickY = 0, pushedR = false, just = "";
   var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null;
   var searchOpen = false, spPushed = false, sq = "", spShown = PAGE;
   var justT = 0, toastT = 0, hideT = 0, carT = 0, loadT = 0, rowN = 0, carI = 0, gridMore = false, io = null, studioCache = new Map();
@@ -89,6 +89,9 @@
   function onScroll() { $("top").classList.toggle("solid", view !== "results" || profileOn || tab !== "foryou" || window.scrollY > 40); }
   function applyVis() {
     var main = view === "pick" || view === "results";
+    $("view-about").hidden = view !== "about";
+    $("btn-back").hidden = !main;
+    document.body.classList.toggle("is-about", view === "about");
     $("view-pick").hidden = !(view === "pick" && !profileOn);
     $("view-loading").hidden = view !== "loading";
     $("view-results").hidden = !(view === "results" && !profileOn);
@@ -106,6 +109,7 @@
     view = v; profileOn = false;
     applyVis();
     if (v === "pick") { syncCards(); renderBar(); }
+    if (v === "about") renderAbout();
     renderNav(); onScroll(); watch();
   }
   function showProfile(on) {
@@ -122,9 +126,92 @@
   window.addEventListener("popstate", function () {
     if (sheetOpen) { hideSheet(); return; }
     if (searchOpen) { hideSearch(); return; }
+    if (view === "about") { pushedA = false; showView(aboutPrev === "about" ? "pick" : aboutPrev); return; }
     if (view !== "pick") { pushedR = false; showView("pick"); window.scrollTo(0, pickY); }
   });
   window.addEventListener("scroll", onScroll, { passive: true });
+
+  /* ---------- about: Home and How it works ---------- */
+  function openAbout(tabName) {
+    if (view !== "about") {
+      aboutPrev = view === "loading" || view === "error" ? "pick" : view;
+      if (!pushedA) { try { history.pushState({ about: 1 }, ""); pushedA = true; } catch (e) {} }
+    }
+    aboutTab = tabName || "home";
+    showView("about");
+    window.scrollTo(0, 0);
+  }
+  function leaveAbout() {
+    var to = aboutPrev === "about" ? "pick" : aboutPrev;
+    if (pushedA) { pushedA = false; history.back(); }     // popstate puts us back where we were
+    else { showView(to); window.scrollTo(0, 0); }
+  }
+  function posterFan() {
+    var want = ["Inception", "The Dark Knight", "Interstellar", "Spider-Man: Into the Spider-Verse", "Toy Story"], out = [];
+    want.forEach(function (t) {
+      if (out.length >= 3) return;
+      var m = DATA.filter(function (x) { return x.title === t && x.poster; })[0] || DATA.filter(function (x) { return x.title === t; })[0];
+      if (m) out.push(m);
+    });
+    for (var i = 0; out.length < 3 && i < DATA.length; i++) if (out.indexOf(DATA[i]) < 0) out.push(DATA[i]);
+    return out.map(function (m, i) { return '<div class="fan-p fan-' + i + '">' + art(m, "", "", true) + "</div>"; }).join("");
+  }
+  function madeBy() {
+    var dept = (CFG.department || "Computer Engineering Department").split(",");
+    var h = '<footer class="madeby"><div class="mb-card"><img class="mb-logo" src="images/ce-logo.png" alt="Computer Engineering" width="84" height="93"><div class="mb-info">' +
+      '<h3>' + esc(dept[0].trim()) + "</h3>";
+    if (dept[1]) h += '<p class="mb-uni">' + esc(dept.slice(1).join(",").trim()) + "</p>";
+    var line = [CFG.course, CFG.term].filter(Boolean).join(", ");
+    if (line) h += '<p class="mb-course">' + esc(line) + "</p>";
+    if (CFG.team && CFG.team.length) h += '<p class="mb-lab">Made by</p><p class="mb-names">' + CFG.team.map(function (n) { return "<span>" + esc(n) + "</span>"; }).join("") + "</p>";
+    if (CFG.supervisor) h += '<p class="mb-sup">Supervised by ' + esc(CFG.supervisor) + "</p>";
+    h += "</div></div></footer>";
+    return h;
+  }
+  function aboutHome() {
+    return '<div class="ab-hero"><div class="fan" aria-hidden="true">' + posterFan() + "</div>" +
+      '<h1 class="ab-h1">Tell us three.<br>We find the rest.</h1>' +
+      '<p class="ab-lead">Pick a few movies or shows you love. MovieMatch finds more like them, including brand-new titles that nobody has rated yet.</p>' +
+      '<div class="ab-cta"><button class="btn btn-primary" type="button" data-ab-go="pick">Start picking ' + IC.arrow + '</button>' +
+      '<button class="btn btn-ghost" type="button" data-ab="how">How it works</button></div></div>' +
+      '<div class="wrap ab-sec"><h2 class="ab-h2">The problem with new titles</h2>' +
+      '<p class="ab-p">Most recommenders learn from ratings. A film released this week has none, so it never gets suggested. That is the cold start problem, and it is why great new releases stay hidden.</p>' +
+      '<div class="cold"><div class="cold-card"><span class="cold-tag">New</span><b>0 ratings</b><i>Invisible to rating-based systems</i></div>' +
+      '<div class="cold-arrow">' + IC.arrow + '</div>' +
+      '<div class="cold-card on"><span class="cold-tag">MovieMatch</span><b>Still found</b><i>Matched by what it is about</i></div></div></div>' +
+      '<div class="wrap ab-sec"><h2 class="ab-h2">Two ways of knowing what you like</h2>' +
+      '<div class="two"><article class="two-c"><h3>Similar viewers</h3><p>People who loved the same titles as you tend to love the same next ones. This is collaborative filtering, and it uses ratings.</p></article>' +
+      '<article class="two-c"><h3>Similar stories</h3><p>Genres, themes, cast and plot words make a fingerprint for every title. This is content-based filtering, and it works on day one.</p></article></div>' +
+      '<p class="ab-p">A hybrid recommender blends both, so popular favourites and new releases can sit in the same list.</p></div>' +
+      '<div class="wrap">' + madeBy() + "</div>";
+  }
+  var STEPS = [
+    ["Pick", "Tap three or more movies, series or animation you enjoy. Search by title, genre or studio if you want something specific.", "chips"],
+    ["Describe", "Each pick becomes a fingerprint: its genres, the words in its story, its era and how well it was received.", "print"],
+    ["Compare", "Your fingerprints are compared with every title in the catalogue, new releases included. Nothing needs ratings to be found.", "bars"],
+    ["Rank", "The closest matches rise to the top. Titles you hide push similar ones down.", "rank"],
+    ["Refine", "Like or hide results and the list updates. Each row tells you which pick it came from.", "loop"]
+  ];
+  function stepViz(k) {
+    if (k === "chips") return '<div class="v-chips"><i></i><i></i><i></i></div>';
+    if (k === "print") return '<div class="v-print"><i style="--w:86%"></i><i style="--w:54%"></i><i style="--w:72%"></i><i style="--w:38%"></i></div>';
+    if (k === "bars") return '<div class="v-bars"><i style="--h:92%"></i><i style="--h:64%"></i><i style="--h:78%"></i><i style="--h:30%"></i><i style="--h:50%"></i></div>';
+    if (k === "rank") return '<div class="v-rank"><b>1</b><b>2</b><b>3</b></div>';
+    return '<div class="v-loop"><i></i></div>';
+  }
+  function aboutHow() {
+    var h = '<div class="wrap ab-sec ab-first"><h1 class="ab-h1 sm">How it works</h1><p class="ab-lead">From three taps to a list made for you, in five steps.</p><ol class="tickets">';
+    STEPS.forEach(function (s, i) {
+      h += '<li class="ticket" style="--d:' + (i * 90) + 'ms"><div class="t-num">' + (i + 1) + '</div><div class="t-body"><h3>' + s[0] + "</h3><p>" + s[1] + '</p></div><div class="t-viz">' + stepViz(s[2]) + "</div></li>";
+    });
+    h += '</ol><div class="ab-cta ab-cta-end"><button class="btn btn-primary" type="button" data-ab-go="pick">Try it ' + IC.arrow + "</button></div></div>" +
+      '<div class="wrap">' + madeBy() + "</div>";
+    return h;
+  }
+  function renderAbout() {
+    Array.prototype.forEach.call(document.querySelectorAll(".ab-tab"), function (b) { b.setAttribute("aria-selected", String(b.dataset.ab === aboutTab)); });
+    $("about-body").innerHTML = '<div class="ab-pane ab-' + aboutTab + '">' + (aboutTab === "how" ? aboutHow() : aboutHome()) + "</div>";
+  }
 
   /* ---------- bottom navigation ---------- */
   function categories() {
@@ -536,7 +623,7 @@
       recent.map(function (r) { return chip(r, "data-sq", r); }).join("") + "</div></section>";
     h += '<section class="pf-sec"><button class="btn btn-ghost" type="button" data-pf="restart">Start over</button>' +
       '<p class="pf-note">Tip: on your phone, use “Add to Home Screen” in the browser menu to open MovieMatch like an app.</p>' +
-      '<p class="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></section>';
+      '</section>';
     $("profile-body").innerHTML = h;
   }
 
@@ -544,7 +631,8 @@
   function sheetHtml(m) {
     var k = String(m.id), liked = sel.indexOf(k) >= 0, hidd = hid.has(k), r = recMap.get(k), st = (m.studios || []).slice(0, 3).join(", ");
     return '<div class="sheet-media"><div class="blur" style="background-image:url(\'' + esc(m.poster || FALLBACK) + '\')"></div>' +
-      (m.backdrop ? '<img class="bd" src="' + esc(m.backdrop) + '" alt="" onerror="this.remove()">' : "") + art(m, "card-art", "", true) + "</div>" +
+      (m.backdrop ? '<img class="bd" src="' + esc(m.backdrop) + '" alt="" onerror="this.remove()">' : "") + art(m, "card-art", "", true) +
+      (m.trailer ? '<button class="tr-play" type="button" data-trailer="' + esc(k) + '" aria-label="Play a short trailer of ' + esc(m.title) + '">' + svg('<path d="M8 5.5v13l11-6.5z"/>') + "<span>Trailer</span></button>" : "") + "</div>" +
       '<div class="sheet-main"><h2>' + esc(m.title) + '</h2><div class="meta">' + metaHtml(m, r && r.match) + "</div>" +
       ((m.genres || []).length ? '<p class="genres">' + esc(m.genres.join(", ")) + "</p>" : "") +
       '<div class="sheet-actions">' +
@@ -555,6 +643,16 @@
       "</div>" + (m.overview ? '<p class="ov">' + esc(m.overview) + "</p>" : "") +
       (st ? '<p class="studio">' + esc(st) + "</p>" : "") +
       '<div id="similar"></div></div>';
+  }
+  function playTrailer(k) {
+    var m = byId.get(k), box = document.querySelector("#sheet-scroll .sheet-media");
+    if (!m || !m.trailer || !box) return;
+    var s = Math.max(0, +CFG.trailerStart || 0), len = Math.max(5, +CFG.trailerSeconds || 20);
+    var src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.trailer) + "?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=" + s + "&end=" + (s + len);
+    box.classList.add("playing");
+    box.innerHTML = '<iframe class="tr-frame" src="' + src + '" title="Trailer: ' + esc(m.title) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    if (location.protocol === "file:" && !document.querySelector("#sheet-scroll .tr-note")) box.insertAdjacentHTML("afterend", '<p class="tr-note">If you see error 153: YouTube will not play inside a page opened from a folder. Double-click open-site.bat (or use your GitHub Pages link) and the trailer plays here.</p>');
+    if (!document.querySelector("#sheet-scroll .tr-yt")) box.insertAdjacentHTML("afterend", '<a class="tr-yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(m.trailer) + '" target="_blank" rel="noopener">Watch the full trailer on YouTube</a>');
   }
   function openSheet(k) {
     var m = byId.get(k);
@@ -624,9 +722,11 @@
   function onAction(e) {
     var inf = e.target.closest(".info");
     if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
-    var t = e.target.closest("[data-act],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
+    var t = e.target.closest("[data-act],[data-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
-    if (t.classList.contains("arrow")) {
+    if (t.dataset.trailer) {
+      playTrailer(t.dataset.trailer);
+    } else if (t.classList.contains("arrow")) {
       var sc = t.parentNode.querySelector(".scroller");
       sc.scrollBy({ left: (t.classList.contains("next") ? 1 : -1) * sc.clientWidth * 0.85, behavior: "smooth" });
     } else if (t.dataset.nav) {
@@ -661,8 +761,17 @@
   /* ---------- wiring ---------- */
   function init() {
     restore();
-    renderPick(); renderBar(); showView("pick");
+    renderPick(); renderBar();
+    if (sel.length) { view = "pick"; showView("pick"); } else { view = "about"; showView("about"); }
 
+    $("view-about").addEventListener("click", function (e) {
+      var g = e.target.closest("[data-ab-go]"), t = e.target.closest("[data-ab]");
+      if (g) { leaveAbout(); return; }
+      if (t && t.dataset.ab !== aboutTab) { aboutTab = t.dataset.ab; renderAbout(); window.scrollTo(0, 0); }
+      else if (t) window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    $("btn-back").addEventListener("click", function () { openAbout("home"); });
+    $("btn-brand").addEventListener("click", function () { if (view !== "about") openAbout("home"); else { aboutTab = "home"; renderAbout(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
     ["view-pick", "results-body", "bnav", "sheet-scroll", "profile-body", "sp"].forEach(function (id) { $(id).addEventListener("click", onAction); });
     $("slots").addEventListener("click", function (e) {
       var s = e.target.closest(".slot.filled"); if (s) toggle(s.dataset.id);
