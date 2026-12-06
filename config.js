@@ -11,5 +11,5 @@ window.APP_CONFIG = {
   term: "Fall 2026",
   department: "Computer Engineering Department",
   supervisor: "Dr. Yusra Maatouq",
-  team: ["Abdulrahman Zakaria Elsharif", "Fares Esam Etweabi", "Mohammed Almoldy Ben Abdullah"]
+  team: ["Fares Etweabi", "Abdulrahman Elsharif", "Mohammed Ben Abdullah"]
 };
