@@ -667,3 +667,26 @@ main.from-r, main.from-l, .ab-pane.from-r, .ab-pane.from-l { animation-duration:
 }
 /* while scrolling, ignore the mouse so hovering never triggers work */
 html.scrolling main, html.scrolling .row-head { pointer-events: none; }
+
+/* no page-level snapping: it made the Home page scroll heavy */
+html.snap { scroll-snap-type: none !important; }
+html.snap #pick-intro, html.snap #browse .row, html.snap .pick-end { scroll-snap-align: none; }
+
+/* phone: section tabs at the top too, pick tray alone at the bottom */
+@media (max-width: 899px) {
+  :root { --dnav: 58px; --nav-h: 0px; }
+  .bnav { top: var(--hdr); bottom: auto; height: var(--dnav); padding: 0 6px; border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); z-index: 45; align-items: stretch; }
+  .nb { padding: 6px 2px 4px; }
+  .nb-pill { top: 5px; bottom: 5px; }
+  .nb-badge { top: 2px; }
+  #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
+  .stickbar, .tabs, .cats { top: calc(var(--hdr) + var(--dnav)); }
+  .bar { bottom: 0; }
+  .tray { padding-bottom: calc(10px + var(--safe-b)); }
+  .pick-end { padding-bottom: 130px; }
+  body.is-pick .toast { bottom: 100px; }
+  #view-pick { padding-bottom: 110px; }
+  #view-profile { padding-bottom: 40px; }
+}
+body.is-pick .top, body.is-results .top { background: rgba(12, 13, 26, .98); box-shadow: none; }
+body.is-pick .top, body.is-results .top, .bnav { background-color: #0c0d1a; }
