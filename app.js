@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var CFG = window.APP_CONFIG || {};
-  var MIN = CFG.minPicks || 3, PAGE = 60, TABPAGE = 24, FALLBACK = "images/fallback.svg";
+  var MIN = CFG.minPicks || 3, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
   var HIDDEN = { "Korean drama": 1, "Turkish series": 1, "Anime": 1 };   // not shown on the site
   var DATA = (window.MOVIES_DATA || []).filter(function (m) { return !HIDDEN[m.category]; });
   var byId = new Map();
@@ -345,7 +345,9 @@
     DATA.forEach(function (m) { (m.genres || []).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
     return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, limit || 14);
   }
+  var browseBuilt = false;
   function renderBrowse() {
+    if (browseBuilt && $("browse").firstChild) { syncCards(); return; }   // built once, then only shown again
     var used = {}, h = "";
     // each title appears in one row only; "See all" still lists everything in that group
     function take(list, n) {
@@ -354,7 +356,7 @@
       return out;
     }
     function add(title, list, see, min) {
-      var picked = take(list, 24);
+      var picked = take(list, 14);
       if (picked.length >= (min || 1)) h += browseRow(title, picked, see);
       else picked.forEach(function (m) { delete used[String(m.id)]; });
     }
@@ -368,6 +370,7 @@
       add(g, DATA.filter(function (m) { return (m.genres || []).indexOf(g) >= 0; }), "g:" + g, 6);
     });
     $("browse").innerHTML = h || '<p class="empty">No titles yet. Run the catalog builder (see README).</p>';
+    browseBuilt = !!h; syncCards();
   }
   function renderPick() {
     var home = !cat;
