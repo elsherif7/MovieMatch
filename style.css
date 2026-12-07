@@ -642,3 +642,17 @@ html, body, button, input, textarea, select { font-family: var(--font); }
   .bar .tray .slots, .sp-done .tray .slots { display: flex; gap: 10px; }
   .bar .tray .cta, .sp-done .tray .cta { flex: 0 0 auto; width: 280px; max-width: none; height: 46px; }
 }
+
+/* smoother scrolling and tab changes */
+html.snap { scroll-snap-type: y proximity; }
+.top.solid, .tabs, .cats, .stickbar, .ab-tabs, .bnav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.top.solid, .tabs, .cats, .stickbar, .ab-tabs, .bnav { background-color: rgba(12, 13, 26, .98); }
+.row { animation-duration: .3s; animation-delay: calc(min(var(--i, 0), 3) * 40ms); }
+main.from-r .row, main.from-l .row { animation: none; }
+.brow, .row { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.scroller { contain: layout paint; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.card img, .rcard img { transform: translateZ(0); }
+@keyframes slide-r { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes slide-l { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+main.from-r, main.from-l, .ab-pane.from-r, .ab-pane.from-l { animation-duration: .2s; }
+@media (prefers-reduced-motion: reduce) { main.from-r, main.from-l { animation: none; } }

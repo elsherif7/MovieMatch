@@ -102,7 +102,7 @@
     $("view-profile").hidden = !(profileOn && main);
     $("bar").hidden = !(view === "pick" && !profileOn);
     $("bnav").hidden = !main;
-    $("btn-search").hidden = !main;
+    $("btn-search").hidden = !main || profileOn;
     document.body.classList.toggle("is-pick", view === "pick" && !profileOn);
     document.documentElement.classList.toggle("snap", view === "pick" && !profileOn && !cat);
     document.body.classList.toggle("is-results", main);
@@ -340,15 +340,26 @@
     return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, limit || 14);
   }
   function renderBrowse() {
-    var h = browseRow("Popular right now", DATA.slice(0, 24), "");
-    var fresh = DATA.filter(function (m) { return m.isNew; }).slice(0, 24);
-    if (fresh.length >= 6) h += browseRow("New releases", fresh, "");
+    var used = {}, h = "";
+    // each title appears in one row only; "See all" still lists everything in that group
+    function take(list, n) {
+      var out = [];
+      for (var i = 0; i < list.length && out.length < n; i++) { var k = String(list[i].id); if (!used[k]) { used[k] = 1; out.push(list[i]); } }
+      return out;
+    }
+    function add(title, list, see, min) {
+      var picked = take(list, 24);
+      if (picked.length >= (min || 1)) h += browseRow(title, picked, see);
+      else picked.forEach(function (m) { delete used[String(m.id)]; });
+    }
+    add("Popular right now", DATA, "", 1);
+    add("New releases", DATA.filter(function (m) { return m.isNew; }), "", 6);
     var cs = categories();
     if (cs.length > 1) cs.forEach(function (c) {
-      h += browseRow("Popular " + CAT_LABEL[c].toLowerCase(), DATA.filter(function (m) { return catOf(m) === c; }).slice(0, 24), "c:" + c);
+      add("Popular " + CAT_LABEL[c].toLowerCase(), DATA.filter(function (m) { return catOf(m) === c; }), "c:" + c, 4);
     });
-    genreList(6).forEach(function (g) {
-      h += browseRow(g, DATA.filter(function (m) { return (m.genres || []).indexOf(g) >= 0; }).slice(0, 24), "g:" + g);
+    genreList(8).forEach(function (g) {
+      add(g, DATA.filter(function (m) { return (m.genres || []).indexOf(g) >= 0; }), "g:" + g, 6);
     });
     $("browse").innerHTML = h || '<p class="empty">No titles yet. Run the catalog builder (see README).</p>';
   }
