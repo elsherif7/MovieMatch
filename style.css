@@ -656,3 +656,14 @@ main.from-r .row, main.from-l .row { animation: none; }
 @keyframes slide-l { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
 main.from-r, main.from-l, .ab-pane.from-r, .ab-pane.from-l { animation-duration: .2s; }
 @media (prefers-reduced-motion: reduce) { main.from-r, main.from-l { animation: none; } }
+
+/* no endless shimmer on hundreds of posters: it repaints the page every frame */
+.poster { animation: none; background: var(--panel); }
+
+/* hover: no zoom or shadow (it re-draws while you scroll); a light outline instead */
+@media (hover: hover) and (min-width: 900px) {
+  .rcard:hover .poster, .card:hover .poster { transform: none; box-shadow: none; }
+  .card:hover .poster::after { opacity: .5; }
+}
+/* while scrolling, ignore the mouse so hovering never triggers work */
+html.scrolling main, html.scrolling .row-head { pointer-events: none; }

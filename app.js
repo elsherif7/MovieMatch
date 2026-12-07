@@ -301,11 +301,17 @@
     el.classList.remove("from-r", "from-l"); void el.offsetWidth;
     el.classList.add(dir > 0 ? "from-r" : "from-l");
   }
+  function quickNav(key) {                     // move the highlight at once, before the heavy page work
+    var nav = $("bnav");
+    [].forEach.call(nav.querySelectorAll(".nb"), function (b) { b.setAttribute("aria-selected", String(b.dataset.nav === key)); });
+    placeNavPill(false);
+  }
   function onNav(key) {
-    var keys = navKeys(), from = navCur();
-    doNav(key);
-    var d = keys.indexOf(key) - keys.indexOf(from);
-    if (d && from) slideIn(d);
+    var keys = navKeys(), from = navCur(), d = keys.indexOf(key) - keys.indexOf(from);
+    if (key !== from) quickNav(key);
+    requestAnimationFrame(function () {
+      setTimeout(function () { doNav(key); if (d && from) slideIn(d); }, 0);
+    });
   }
   function doNav(key) {
     if (key === "profile") { if (!profileOn) showProfile(true); else window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -892,6 +898,13 @@
       if (t && t.dataset.ab !== aboutTab) setAbout(t.dataset.ab);
       else if (t) window.scrollTo({ top: 0, behavior: "smooth" });
     });
+    (function () {                               // pause hover effects while the page is scrolling
+      var t = null, root = document.documentElement;
+      window.addEventListener("scroll", function () {
+        if (!root.classList.contains("scrolling")) root.classList.add("scrolling");
+        clearTimeout(t); t = setTimeout(function () { root.classList.remove("scrolling"); }, 140);
+      }, { passive: true });
+    })();
     initSwipe();
     window.addEventListener("resize", function () { placeNavPill(true); moveAboutPill(); });
     $("btn-back").addEventListener("click", function () { openAbout("home"); });
