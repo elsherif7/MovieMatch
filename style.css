@@ -574,3 +574,33 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 76px + var(--safe-b)); }
 .tray { background: var(--ink); border-top: 1px solid rgba(255, 255, 255, .1); }
 .bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to top, rgba(12, 13, 26, .9), rgba(12, 13, 26, 0)); pointer-events: none; }
 .bnav { background: var(--ink); }
+
+/* pick page: each row stops fully visible above the pick bar, never cut off by it */
+html.snap { scroll-snap-type: y mandatory; scroll-padding-bottom: calc(var(--nav-h) + var(--safe-b) + 76px); scroll-padding-top: 0; }
+html.snap #pick-intro { scroll-snap-align: start; }
+html.snap #browse .row { scroll-snap-align: end; }
+html.snap .pick-end { scroll-snap-align: end; }
+#view-pick { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 96px); }
+.hero-tr .ic { width: 18px; height: 18px; fill: currentColor; stroke: none; margin-right: 2px; }
+.hero-actions .btn { padding-left: 16px; padding-right: 16px; }
+
+/* search page on desktop: one centred column, search bar and list line up */
+@media (min-width: 900px) {
+  .sp-top { padding-left: max(16px, calc((100% - 1000px) / 2)); padding-right: max(16px, calc((100% - 1000px) / 2)); }
+  .sp-body { max-width: 1000px; margin: 0 auto; }
+  .sp-sec { padding: 0 16px; }
+  .slist, .rlist { grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .sr-th { width: 150px; }
+  .chiprow { margin: 0; padding: 0 0 4px; flex-wrap: wrap; overflow: visible; }
+}
+
+/* How it works on desktop: use the full width */
+@media (min-width: 900px) {
+  .ab-how .ab-first { text-align: center; }
+  .ab-how .ab-lead { margin-left: auto; margin-right: auto; }
+  .tickets { max-width: none; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ticket:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ab-how .ab-cta-end { justify-content: center; }
+  .ab-how .madeby { max-width: 900px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 900px) { .ab-how .tickets, .ab-how .madeby { text-align: left; } .tickets { margin-top: 32px; } }

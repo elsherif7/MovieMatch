@@ -104,6 +104,7 @@
     $("bnav").hidden = !main;
     $("btn-search").hidden = !main;
     document.body.classList.toggle("is-pick", view === "pick" && !profileOn);
+    document.documentElement.classList.toggle("snap", view === "pick" && !profileOn && !cat);
     document.body.classList.toggle("is-results", main);
     if (!(view === "results" && !profileOn)) clearInterval(carT);
   }
@@ -356,6 +357,7 @@
     $("pick-intro").hidden = !home;
     $("cat-title").hidden = home;
     $("browse").hidden = !home; $("grid").hidden = home;
+    document.documentElement.classList.toggle("snap", home && view === "pick" && !profileOn);
     if (home) { renderBrowse(); gridMore = false; }
     else {
       $("cat-title").textContent = CAT_LABEL[cat] || cat;
@@ -576,7 +578,7 @@
       "<h1>" + esc(m.title) + '</h1><div class="meta">' + metaHtml(m, r.match) + "</div>" +
       ((m.genres || []).length ? '<p class="genres">' + esc(m.genres.slice(0, 3).join(", ")) + "</p>" : "") +
       (m.overview ? '<p class="ov">' + esc(m.overview) + "</p>" : "") +
-      '<div class="hero-actions"><button class="btn btn-light" type="button" data-open="' + esc(k) + '">More info</button>' +
+      '<div class="hero-actions">' + (true ? '<button class="btn btn-primary hero-tr" type="button" data-hero-trailer="' + esc(k) + '">' + svg('<path d="M8 5.5v13l11-6.5z"/>') + " Trailer</button>" : "") + '<button class="btn btn-light" type="button" data-open="' + esc(k) + '">More info</button>' +
       '<button class="btn btn-glass" type="button" data-act="like" data-id="' + esc(k) + '">I like this</button></div></div></div>';
   }
   function heroCarousel() {
@@ -713,8 +715,8 @@
   function sheetHtml(m) {
     var k = String(m.id), liked = sel.indexOf(k) >= 0, hidd = hid.has(k), r = recMap.get(k), st = (m.studios || []).slice(0, 3).join(", ");
     return '<div class="sheet-media' + (m.backdrop ? "" : " nobd") + '"><div class="blur" style="background-image:url(\'' + esc(m.poster || FALLBACK) + '\')"></div>' +
-      (m.backdrop ? '<img class="bd" src="' + esc(m.backdrop) + '" alt="" onerror="this.parentNode.classList.add(\'nobd\');this.remove()">' : "") + art(m, "card-art", "", true) +
-      (m.trailer ? '<button class="tr-play" type="button" data-trailer="' + esc(k) + '" aria-label="Play a short trailer of ' + esc(m.title) + '">' + svg('<path d="M8 5.5v13l11-6.5z"/>') + "<span>Trailer</span></button>" : "") + "</div>" +
+      (m.backdrop ? '<img class="bd" src="' + esc(m.backdrop) + '" alt="" onerror="var p=this.parentNode;if(p)p.classList.add(\'nobd\');this.remove()">' : "") + art(m, "card-art", "", true) +
+      (true ? '<button class="tr-play" type="button" data-trailer="' + esc(k) + '" aria-label="Play a short trailer of ' + esc(m.title) + '">' + svg('<path d="M8 5.5v13l11-6.5z"/>') + "<span>Trailer</span></button>" : "") + "</div>" +
       '<div class="sheet-main"><h2>' + esc(m.title) + '</h2><div class="meta">' + metaHtml(m, r && r.match) + "</div>" +
       ((m.genres || []).length ? '<p class="genres">' + esc(m.genres.join(", ")) + "</p>" : "") +
       '<div class="sheet-actions">' +
@@ -728,7 +730,9 @@
   }
   function playTrailer(k) {
     var m = byId.get(k), box = document.querySelector("#sheet-scroll .sheet-media");
-    if (!m || !m.trailer || !box) return;
+    if (!m) return;
+    if (!m.trailer) { window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(m.title + " " + (m.year || "") + " official trailer"), "_blank", "noopener"); return; }
+    if (!box) return;
     var s = Math.max(0, +CFG.trailerStart || 0), len = Math.max(5, +CFG.trailerSeconds || 20);
     var src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.trailer) + "?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=" + s + "&end=" + (s + len);
     box.classList.add("playing");
@@ -816,9 +820,11 @@
   function onAction(e) {
     var inf = e.target.closest(".info");
     if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
-    var t = e.target.closest("[data-act],[data-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
+    var t = e.target.closest("[data-act],[data-trailer],[data-hero-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
-    if (t.dataset.trailer) {
+    if (t.dataset.heroTrailer) {
+      var hk = t.dataset.heroTrailer, hm = byId.get(hk); if (hm && hm.trailer) openSheet(hk); playTrailer(hk);
+    } else if (t.dataset.trailer) {
       playTrailer(t.dataset.trailer);
     } else if (t.classList.contains("arrow")) {
       var sc = t.parentNode.querySelector(".scroller");
