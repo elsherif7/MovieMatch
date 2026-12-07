@@ -450,9 +450,16 @@
     return rcard({ m: m, id: String(m.id), match: r && r.match });
   }
   function renderSearchDone() {
-    var d = $("sp-done");
+    var d = $("sp-done"), n = sel.length, h = "", ready = n >= MIN;
     d.hidden = view !== "pick";
-    d.innerHTML = '<span><b>' + sel.length + "</b> of " + MIN + " picked</span>" + '<button class="cta' + (sel.length >= MIN ? " ready" : "") + '" type="button" data-sp="done">Done</button>';
+    for (var i = 0; i < MIN; i++) {
+      var k = sel[i], m = k && byId.get(k);
+      h += m ? '<button class="slot filled" type="button" data-act="unlike" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
+             : '<span class="slot">' + IC.plus + "</span>";
+    }
+    if (n > MIN) h += '<span class="slot extra">+' + (n - MIN) + "</span>";
+    d.innerHTML = '<div class="tray"><div class="slots">' + h + '</div><button class="cta' + (ready ? " ready" : "") + '" type="button" data-sp="done"' + (ready ? "" : " disabled") + ">" +
+      "<span>" + (ready ? "Show my picks" : n === 0 ? "Pick " + MIN + " to start" : "Pick " + (MIN - n) + " more") + "</span>" + (ready ? IC.arrow : "") + "</button></div>";
   }
   var IC_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
   function spRow(m) {
