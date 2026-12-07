@@ -560,3 +560,17 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 76px + var(--safe-b)); }
 .nb[aria-selected="true"] svg { stroke: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .ab-pill, .nb-pill { transition: none; } }
 .nb-pill { bottom: calc(4px + var(--safe-b)); }
+
+/* results: edit picks */
+.pick-add { flex: 0 0 72px; aspect-ratio: 2 / 3; border: 1.5px dashed rgba(255, 255, 255, .3); border-radius: 8px; background: transparent; color: var(--text); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 0; }
+.pick-add .ic { width: 22px; height: 22px; }
+.pick-add:active { transform: scale(.95); }
+@media (min-width: 700px) { .pick-add { flex-basis: 84px; } }
+.edit-picks { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.edit-picks .ic { width: 16px; height: 16px; stroke-width: 2; }
+
+/* pick bar: always visible, a solid strip between the page and the bottom menu (page, then pick bar, then menu) */
+.bar { transition: none; }
+.tray { background: var(--ink); border-top: 1px solid rgba(255, 255, 255, .1); }
+.bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to top, rgba(12, 13, 26, .9), rgba(12, 13, 26, 0)); pointer-events: none; }
+.bnav { background: var(--ink); }

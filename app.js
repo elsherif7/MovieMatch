@@ -20,7 +20,7 @@
   var cat = "", shown = PAGE;                            // pick screen: nav tab (cat) and how many posters are drawn
   var recs = [], recMap = new Map(), tab = "foryou", tabShown = TABPAGE;
   var view = "about", aboutTab = "home", aboutPrev = "pick", pushedA = false, profileOn = false, pickY = 0, pushedR = false, just = "";
-  var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null;
+  var sheetOpen = false, sheetPushed = false, sheetId = null, sheetFrom = null, sheetStack = [], sheetAll = false;
   var searchOpen = false, spPushed = false, sq = "", spShown = PAGE;
   var justT = 0, toastT = 0, hideT = 0, carT = 0, loadT = 0, rowN = 0, carI = 0, gridMore = false, io = null, studioCache = new Map();
 
@@ -29,6 +29,7 @@
   function catOf(m) { return m.category || (m.media === "tv" ? "Series" : "Movie"); }
   function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function svg(p, extra) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"' + (extra || "") + ">" + p + "</svg>"; }
+  var IC_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
   var IC = {
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -86,7 +87,9 @@
   };
 
   /* ---------- which screen is showing ---------- */
-  function onScroll() { $("top").classList.toggle("solid", view !== "results" || profileOn || tab !== "foryou" || window.scrollY > 40); }
+  function onScroll() {
+    $("top").classList.toggle("solid", view !== "results" || profileOn || tab !== "foryou" || window.scrollY > 40);
+  }
   function applyVis() {
     var main = view === "pick" || view === "results";
     $("view-about").hidden = view !== "about";
@@ -99,7 +102,6 @@
     $("view-profile").hidden = !(profileOn && main);
     $("bar").hidden = !(view === "pick" && !profileOn);
     $("bnav").hidden = !main;
-    $("btn-edit").hidden = !(view === "results" && !profileOn);
     $("btn-search").hidden = !main;
     document.body.classList.toggle("is-pick", view === "pick" && !profileOn);
     document.body.classList.toggle("is-results", main);
@@ -124,7 +126,14 @@
     if (pushedR) { pushedR = false; history.back(); }
   }
   window.addEventListener("popstate", function () {
-    if (sheetOpen) { hideSheet(); return; }
+    if (sheetOpen) {
+      if (!sheetAll && sheetStack.length) {          // go back to the title that was open before
+        var prev = sheetStack.pop();
+        openSheet(prev.id, true);
+        $("sheet-scroll").scrollTop = prev.y;
+      } else hideSheet();
+      return;
+    }
     if (searchOpen) { hideSearch(); return; }
     if (view === "about") { pushedA = false; showView(aboutPrev === "about" ? "pick" : aboutPrev); return; }
     if (view !== "pick") { pushedR = false; showView("pick"); window.scrollTo(0, pickY); }
@@ -443,7 +452,7 @@
     d.hidden = view !== "pick";
     d.innerHTML = '<span><b>' + sel.length + "</b> of " + MIN + " picked</span>" + '<button class="cta' + (sel.length >= MIN ? " ready" : "") + '" type="button" data-sp="done">Done</button>';
   }
-  var IC_PLUS = svg('<path d="M12 5v14M5 12h14"/>'), IC_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
+  var IC_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
   function spRow(m) {
     var k = String(m.id), on = sel.indexOf(k) >= 0, bg = (m.backdrop ? "url('" + esc(m.backdrop) + "')," : "") + "url('" + esc(m.poster || FALLBACK) + "')";
     var r = recMap.get(k);
@@ -594,11 +603,11 @@
       '</div><button class="arrow next" type="button" aria-label="Scroll right">' + IC.next + "</button></div></section>";
   }
   function picksHtml() {
-    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your picks</h2></div><div class="scroller">' + sel.map(function (k) {
+    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your picks</h2><button class="see edit-picks" type="button" data-pf="edit">' + svg('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/>') + ' Edit picks</button></div><div class="scroller">' + sel.map(function (k) {
       var m = byId.get(k);
       return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
         '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
-    }).join("") + "</div></section>";
+    }).join("") + '<button class="pick-add" type="button" data-pf="edit" aria-label="Add more picks">' + IC_PLUS + "<span>Add more</span></button></div></section>";
   }
   function renderTab() {
     var b = $("tab-body"), html = "";
@@ -608,11 +617,6 @@
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
       if (fresh.length >= 3) html += rowHtml("New releases you might like", fresh);
-      var cs = categories();
-      if (cs.length > 1) cs.forEach(function (c) {
-        var l = recs.filter(function (r) { return catOf(r.m) === c; }).slice(0, 20);
-        if (l.length >= 3) html += rowHtml(CAT_ROW[c], l);
-      });
       sel.slice(0, 4).forEach(function (k) {
         var l = recs.filter(function (r) { return r.because === k; }).slice(0, 16);
         if (l.length >= 4) html += rowHtml("Because you liked " + byId.get(k).title, l);
@@ -732,11 +736,15 @@
     if (location.protocol === "file:" && !document.querySelector("#sheet-scroll .tr-note")) box.insertAdjacentHTML("afterend", '<p class="tr-note">If you see error 153: YouTube will not play inside a page opened from a folder. Double-click open-site.bat (or use your GitHub Pages link) and the trailer plays here.</p>');
     if (!document.querySelector("#sheet-scroll .tr-yt")) box.insertAdjacentHTML("afterend", '<a class="tr-yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(m.trailer) + '" target="_blank" rel="noopener">Watch the full trailer on YouTube</a>');
   }
-  function openSheet(k) {
+  function openSheet(k, fromBack) {
     var m = byId.get(k);
     if (!m) return;
     var body = $("sheet-scroll");
     clearTimeout(hideT);
+    if (sheetOpen && !fromBack && sheetId && sheetId !== k) {   // opened from "More like this": remember where we were
+      sheetStack.push({ id: sheetId, y: body.scrollTop });
+      history.pushState({ v: "s" }, "");
+    }
     sheetId = k;
     body.innerHTML = sheetHtml(m);
     body.scrollTop = 0;
@@ -747,7 +755,7 @@
       void $("sheet").offsetWidth;
       $("sheet-bg").classList.add("open"); $("sheet").classList.add("open");
       document.body.style.overflow = "hidden";
-      history.pushState({ v: "s" }, ""); sheetPushed = true;
+      history.pushState({ v: "s" }, ""); sheetPushed = true; sheetStack = [];
       $("sheet-close").focus({ preventScroll: true });
     }
     var dis = Array.from(hid).map(function (x) { return byId.get(x).id; });
@@ -762,7 +770,7 @@
     }).catch(function () {});
   }
   function hideSheet() {
-    sheetOpen = false; sheetPushed = false; sheetId = null;
+    sheetOpen = false; sheetPushed = false; sheetId = null; sheetStack = []; sheetAll = false;
     var tf = document.querySelector("#sheet-scroll .tr-frame");
     if (tf) { tf.src = "about:blank"; tf.remove(); }          // removing the player stops the video and its sound
     $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open");
@@ -771,9 +779,15 @@
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
   }
-  function closeSheet() {
+  function closeSheet() {                      // the X button: one step back (previous title, or close)
     if (!sheetOpen) return;
+    if (sheetStack.length) { history.back(); return; }
     if (sheetPushed) { sheetPushed = false; history.back(); } else hideSheet();
+  }
+  function closeSheetAll() {                   // tap outside, swipe down, or after liking: close everything
+    if (!sheetOpen) return;
+    if (sheetStack.length) { sheetAll = true; var n = sheetStack.length + 1; sheetPushed = false; history.go(-n); return; }
+    closeSheet();
   }
 
   /* ---------- actions ---------- */
@@ -789,7 +803,7 @@
     else if (a === "hide") { hid.add(k); sel = sel.filter(function (x) { return x !== k; }); toast("Hidden from your list"); }
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
     persist();
-    if (sheetOpen) closeSheet();
+    if (sheetOpen) closeSheetAll();
     if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) { var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; } return; }
     if (!sel.length) { var wasP = profileOn; toPick(); if (wasP) showProfile(true); return; }
     refresh().then(function () { if (profileOn) renderProfile(); });
@@ -822,6 +836,8 @@
       recent = recent.filter(function (x) { return x !== t.dataset.q; }); saveRecent(); renderSearch(true);
     } else if (t.dataset.sp === "clearrecent" || t.dataset.pf === "clearrecent") {
       recent = []; saveRecent(); if (searchOpen) renderSearch(); if (profileOn) renderProfile();
+    } else if (t.dataset.pf === "edit") {
+      toPick();
     } else if (t.dataset.pf === "go") {
       go();
     } else if (t.dataset.pf === "restart") {
@@ -863,11 +879,10 @@
     });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);
-    $("btn-edit").addEventListener("click", toPick);
     $("btn-search").addEventListener("click", function () { openSearch("", true); });
     $("sp-back").addEventListener("click", closeSearch);
     $("sheet-close").addEventListener("click", closeSheet);
-    $("sheet-bg").addEventListener("click", closeSheet);
+    $("sheet-bg").addEventListener("click", closeSheetAll);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sheetOpen) closeSheet(); else closeSearch(); } });
 
     var inp = $("search"), timer = 0;
@@ -893,7 +908,7 @@
     sh.addEventListener("touchend", function () {
       if (!drag) return;
       drag = false; sh.classList.remove("drag"); sh.style.transform = "";
-      if (dy > 120) closeSheet();
+      if (dy > 120) closeSheetAll();
       dy = 0;
     });
   }
