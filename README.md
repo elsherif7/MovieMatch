@@ -168,6 +168,11 @@ in the product, so if you publish the site, consider adding it back in a small A
 
 ## Plugging in your trained model
 
+The whole site asks one question, `Recommender.recommend(likedIds, { k, disliked })`, and never looks inside `recommender.js`, so the model is a
+drop-in replacement. Title ids are MovieLens ids written `ml-<id>` (`ml-50` is Star Wars), so a model trained on MovieLens maps straight onto the
+site: strip the `ml-` to get your item id and add it back on the way out. Until your model is ready, the built-in content matcher (genres, decade
+and overview words) is only a stand-in; with overviews filled by `enrich_movielens.py` it works reasonably.
+
 **Option A: browser only (most reliable for a live demo).**
 Add an `embedding` array to every movie, taken from your model (item factors, or content features
 mapped to factors). `recommender.js` detects it automatically and uses it instead of the demo TF-IDF.
@@ -236,11 +241,37 @@ The site opens on a Home page that explains the project (the cold start problem,
 
 The "Made by" band reads from `config.js`: set `supervisor` and `team` there. Empty values are not shown, so nothing is invented.
 
-## The catalog is fixed at the 500 most famous titles
+## The catalog is the MovieLens 100K movies
 
-`data/catalog.db` and `data/movies.js` now hold exactly 500 titles (about 300 movies, 110 series and 90 animation), chosen for worldwide fame.
-Do not run `build_catalog.py` again unless you want the catalog to grow beyond this list, because its default quotas add more titles.
+`data/catalog.db` and `data/movies.js` hold only the movies of **MovieLens 100K** (1,681 movies from 1998 or earlier). There are no series
+and no separate animation type, because MovieLens has neither. Ids look like `ml-<MovieLens id>` (`ml-50` is Star Wars), so a model trained
+on MovieLens maps straight onto the site. Titles are ordered by number of ratings, and genres are the MovieLens ones.
+
+To rebuild it: download `ml-100k.zip` from https://grouplens.org/datasets/movielens/100k/, unzip it into `data/ml-100k/`, then run
+`python tools/import_movielens.py`. GroupLens does not allow redistribution of the raw data without permission, so `data/ml-100k/`
+is in `.gitignore` and is not part of this project. Cite: F. Maxwell Harper and Joseph A. Konstan. 2015. *The MovieLens Datasets: History
+and Context.* ACM TiiS 5(4), Article 19.
+
+MovieLens has no plot text, posters or trailers, so right after the import `overview` and `poster` are empty (fallback tiles, and the built-in
+matcher can only use genres and decade). Fill them in with the next step. Do **not** run `build_catalog.py` (it replaces the catalog with a TMDB one).
 To remove a title: `python tools/catalog_db.py remove <id>` then `python tools/catalog_db.py export`.
+
+### Posters, banners, trailers, overviews (TMDB lookup for the MovieLens titles)
+
+Run once on your computer (free TMDB key in `.env`, `pip install requests`), after `import_movielens.py`:
+
+    python tools/enrich_movielens.py --limit 20     # small trial first
+    python tools/enrich_movielens.py                # everything, about 10-15 minutes, safe to stop and re-run
+
+For each title it searches TMDB by title and release year, then saves the overview, rating, studios, poster (`images/ml-<id>.jpg`),
+banner (`images/backdrops/ml-<id>.jpg`) and YouTube trailer id, exactly the fields the site already used. A match is accepted only when the title
+equals the MovieLens title (ignoring case, accents, punctuation and a leading article, and also trying MovieLens' alternative titles when
+`data/ml-100k/u.item` is present) **and** the release year is within 1 year. The closest year wins, so remakes get the right film. Anything
+not matched is left empty, never guessed. Read `data/enrich_report.txt` afterwards: it lists unmatched titles, matches that were not exact, and
+missing posters. Fix any title by adding `ml-123 = 456` (MovieLens id = TMDB movie id) to `data/tmdb_overrides.txt` and running the script again
+(`ml-123 = 0` leaves a title without TMDB data on purpose). Size: about 35 MB of posters and 100-200 MB of banners; `--backdrop-size w300` or
+`--no-backdrops` makes it lighter. Run `python tools/fetch_posters.py --check` at the end. Order matters: re-running `import_movielens.py`
+wipes the TMDB data again, so run the enrich step after it.
 
 ## Trailers (very short clips)
 

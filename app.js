@@ -616,13 +616,10 @@
   function rcard(r, o) {
     o = o || {};
     var m = r.m, badges = "";
-    if (!o.num) {
-      if (m.isNew) badges += '<span class="badge-new">New</span>';
-      if (r.match) badges += '<span class="badge-match">' + r.match + "%</span>";
-    }
+    if (!o.num && m.isNew) badges += '<span class="badge-new">New</span>';
+    if (r.match) badges += '<span class="badge-match">' + r.match + "%</span>";
     return '<button class="rcard" type="button" data-open="' + esc(r.id) + '" aria-label="' + esc(m.title) + '">' +
-      (o.num ? '<span class="num" aria-hidden="true">' + o.num + "</span>" : "") +
-      art(m, "", badges) + (o.num ? "" : '<span class="rtitle">' + esc(m.title) + "</span>") + "</button>";
+      art(m, "", badges + (o.num ? '<span class="num" aria-hidden="true">' + o.num + "</span>" : "")) + '<span class="rtitle">' + esc(m.title) + "</span></button>";
   }
   function rowHtml(title, list, o) {
     o = o || {};
@@ -642,8 +639,8 @@
     var b = $("tab-body"), html = "";
     rowN = 0;
     if (tab === "foryou") {
-      html += picksHtml();
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
+      html += picksHtml();
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
       if (fresh.length >= 3) html += rowHtml("New releases you might like", fresh);
       sel.slice(0, 4).forEach(function (k) {

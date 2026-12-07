@@ -674,3 +674,11 @@ html.snap #pick-intro, html.snap #browse .row, html.snap .pick-end { scroll-snap
 
 body.is-pick .top, body.is-results .top { background: rgba(12, 13, 26, .98); box-shadow: none; }
 body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
+
+/* Top 10: normal-size posters, gold rank badge, match score and title */
+.t10 .scroller { gap: 10px; }
+.t10 .rcard { flex: 0 0 clamp(124px, 36vw, 190px); flex-direction: column; align-items: stretch; width: auto; }
+.t10 .poster { width: 100%; z-index: auto; }
+.t10 .num { position: absolute; left: 0; top: 0; z-index: 3; min-width: 34px; height: 34px; padding: 0 9px 0 8px; display: grid; place-items: center; border-radius: 0 0 14px 0; background: var(--gold); color: var(--gold-ink); font-size: 20px; font-weight: 800; line-height: 1; letter-spacing: -.02em; -webkit-text-stroke: 0; margin: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.t10 .rcard:nth-child(-n+3) .num { min-width: 40px; height: 40px; font-size: 24px; }
+.t10 .row-head h2 { font-size: 1.25em; }
