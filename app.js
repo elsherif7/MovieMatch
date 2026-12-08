@@ -812,6 +812,7 @@
       void $("sheet").offsetWidth;
       $("sheet-bg").classList.add("open"); $("sheet").classList.add("open");
       document.body.style.overflow = "hidden";
+      document.documentElement.style.overscrollBehavior = "none";
       history.pushState({ v: "s" }, ""); sheetPushed = true; sheetStack = [];
       $("sheet-close").focus({ preventScroll: true });
     }
@@ -831,7 +832,7 @@
     var tf = document.querySelector("#sheet-scroll .tr-frame");
     if (tf) { tf.src = "about:blank"; tf.remove(); }          // removing the player stops the video and its sound
     $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open");
-    if (!searchOpen) document.body.style.overflow = "";
+    if (!searchOpen) { document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = ""; }
     clearTimeout(hideT);
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
@@ -1029,8 +1030,11 @@
     sh.addEventListener("touchmove", function (e) {
       if (!drag) return;
       dy = e.touches[0].clientY - y0;
-      if (dy > 0) { sh.classList.add("drag"); sh.style.transform = "translateY(" + dy + "px)"; } else dy = 0;
-    }, { passive: true });
+      if (dy > 0) {
+        e.preventDefault();                                    // stop page scroll behind the sheet while dragging it down
+        sh.classList.add("drag"); sh.style.transform = "translateY(" + dy + "px)";
+      } else dy = 0;
+    }, { passive: false });                                    // must be non-passive to allow preventDefault
     sh.addEventListener("touchend", function () {
       if (!drag) return;
       drag = false; sh.classList.remove("drag"); sh.style.transform = "";

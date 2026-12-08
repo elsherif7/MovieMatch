@@ -684,11 +684,11 @@ body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
 .t10 .row-head h2 { font-size: 1.25em; }
 
 /* ---- star rating ---- */
-.rate { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 6, 14, .74); opacity: 0; transition: opacity .2s; }
-.rate.show { opacity: 1; }
+#rate { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 6, 14, .74); opacity: 0; transition: opacity .2s; }
+#rate.show { opacity: 1; }
 .rate-card { position: relative; width: 100%; max-width: 460px; background: var(--panel); border-radius: 22px 22px 0 0; padding: 22px var(--gutter) calc(22px + var(--safe-b)); transform: translateY(40px); transition: transform .25s cubic-bezier(.2, .8, .2, 1); text-align: center; }
-.rate.show .rate-card { transform: none; }
-@media (min-width: 600px) { .rate { align-items: center; } .rate-card { border-radius: 22px; } }
+#rate.show .rate-card { transform: none; }
+@media (min-width: 600px) { #rate { align-items: center; } .rate-card { border-radius: 22px; } }
 .rate-x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--text); display: grid; place-items: center; }
 .rate-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .rate-top { display: flex; align-items: center; gap: 14px; text-align: left; padding-right: 34px; }
