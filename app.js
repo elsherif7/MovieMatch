@@ -304,7 +304,7 @@
     // Use getBoundingClientRect so padding, scrolling and layout shifts don't throw the position off
     var nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
     if (!ar.width) { navPillAt = null; return; }
-    var w = ar.width - 8, x = ar.left - nr.left + 4;
+    var w = ar.width, x = ar.left - nr.left;
     if (!instant && navPillAt) {
       // Snap pill to its last known position first (no transition), then let CSS transition it to the new spot
       p.style.transition = "none";
@@ -708,7 +708,7 @@
       if (fresh.length >= 3) html += rowHtml("New releases you might like", fresh);
       sel.filter(function (k) { return (rate[k] || 5) >= 4; }).slice(0, 4).forEach(function (k) {
         var l = recs.filter(function (r) { return r.because === k; }).slice(0, 16);
-        if (l.length >= 4) html += rowHtml("Because you liked " + byId.get(k).title, l);
+        if (l.length >= 3) html += rowHtml("Because you liked " + byId.get(k).title, l);
       });
     } else {
       var list = recs.filter(function (r) { return catOf(r.m) === tab; });
