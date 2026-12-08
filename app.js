@@ -293,7 +293,7 @@
     var nav = $("bnav");
     nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' +
       b("home", "Home", "foryou") +
-      b("mine", "Recommendations", "recs", sel.length || "");
+      b("mine", "For You", "recs", sel.length || "");
     navPillAt = null;
     placeNavPill(true);
   }

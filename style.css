@@ -223,6 +223,12 @@ h1, h2, h3, p { margin: 0; }
 .t10-card:nth-child(2) .num,
 .t10-card:nth-child(3) .num { -webkit-text-stroke-width: 4px; }
 
+/* card 10 has two digits — give the num box more width */
+.t10-card:nth-child(10) .num { width: clamp(72px, 19vw, 118px); font-size: clamp(64px, 17vw, 100px); letter-spacing: -.04em; }
+@media (min-width: 500px) {
+  .t10-card:nth-child(10) .num { width: clamp(88px, 22vw, 130px); font-size: clamp(76px, 20vw, 110px); }
+}
+
 @media (min-width: 500px) {
   .t10-card .num { width: clamp(52px, 13vw, 80px); font-size: clamp(90px, 23vw, 130px); }
   .t10-card .poster { width: clamp(96px, 26vw, 160px) !important; }
@@ -461,8 +467,8 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 100px + var(--safe-b)); }
 /* ---------- v6 about: Home and How it works ---------- */
 :root { --rose: #ff6f7d; --serif: var(--font);  }
 .brand { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
-#view-about { padding-top: var(--hdr); padding-bottom: 40px; }
-.ab-tabs { position: sticky; top: var(--hdr); z-index: 40; display: flex; gap: 6px; padding: 8px var(--gutter); background: rgba(12, 13, 26, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#view-about { padding-top: calc(var(--hdr) + var(--dnav)); padding-bottom: 40px; }
+.ab-tabs { position: sticky; top: calc(var(--hdr) + var(--dnav)); z-index: 38; display: flex; gap: 6px; padding: 8px var(--gutter); background: rgba(12, 13, 26, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .ab-tab { flex: 1; max-width: 200px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
 .ab-tab[aria-selected="true"] { background: var(--text); color: var(--ink); border-color: var(--text); }
 .ab-h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(36px, 10.5vw, 64px); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; }
@@ -680,14 +686,15 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 .sp-done .tray .cta { flex: 1; max-width: 360px; height: 48px; font-size: 15px; border-radius: 14px; padding: 0 18px; }
 .sp-body { padding-bottom: 100px; }
 
-/* desktop: nav moves to the top, below the header */
-@media (min-width: 800px) {
-  :root { --dnav: 52px; --nav-h: 0px; }
-  .bnav { top: var(--hdr); bottom: auto; height: var(--dnav); justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
-  .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 8px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
+/* nav always at the top on all screen sizes */
+@media (min-width: 1px) {
+  :root { --dnav: 48px; --nav-h: 0px; }
+  .bnav { top: var(--hdr); bottom: auto; height: var(--dnav); justify-content: flex-start; gap: 2px; padding: 5px 12px; border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
+  .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 7px; padding: 0 14px; height: 38px; font-size: 14px; font-weight: 600; border-radius: 999px; color: var(--muted); }
   .nb svg { display: none; }
+  .nb[aria-selected="true"] { color: #fff; background: linear-gradient(160deg, rgba(255,197,61,.22), rgba(255,255,255,.09) 55%); border: 1px solid rgba(255,197,61,.26); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
   .nb[aria-selected="true"]::before { display: none; }
-  .nb-pill { top: 6px; bottom: 6px; border-radius: 999px; }
+  .nb-pill { display: none; }
   .nb-badge { position: static; margin-left: 4px; }
   #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
   .stickbar { top: calc(var(--hdr) + var(--dnav)); }
@@ -762,38 +769,20 @@ body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
 .pick-chip { position: relative; }
 
 /* ============================================================
-   RESPONSIVE FIXES — phone / tablet / desktop
+   RESPONSIVE FIXES — all screen sizes, nav always at top
    ============================================================ */
 
-/* Phone baseline: bottom nav stays at the bottom, --nav-h drives
-   all clearance so nothing hides behind the nav or pick tray.      */
+/* All screens: top nav drives spacing via --nav-h = 0 (nav is at top, not bottom) */
 @media (max-width: 799px) {
-  :root { --nav-h: 62px; }
-
-  /* Bottom nav: icons + labels, centred, full width */
-  .bnav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto;
-          justify-content: space-around; padding: 6px 4px calc(6px + var(--safe-b));
-          border-top: 1px solid rgba(255,255,255,.07); border-bottom: 0; z-index: 55; }
-  .nb { flex: 1; max-width: none; flex-direction: column; gap: 3px;
-        padding: 8px 6px 5px; font-size: 11px; border-radius: 0; }
-  .nb svg { display: block; width: 24px; height: 24px; }
-  .nb-pill { top: 3px; bottom: 3px; border-radius: 18px; }
-
-  /* Content must clear the nav + tray on the pick screen */
-  #view-pick, #view-results, #view-profile { margin-top: 0; }
-  .stickbar { top: var(--hdr); }
-
-  /* Pick tray sits just above the bottom nav */
-  .bar { bottom: calc(var(--nav-h) + var(--safe-b)); z-index: 54; }
-  .pick-end { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
-  #view-pick { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
-  body.is-pick .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
-  body.is-results .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 20px); }
-
-  /* Results page: enough room below last row for the nav */
-  #tab-body { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 20px); }
-
-  /* Profile: same bottom clearance */
+  /* Pick tray sits at the very bottom of the screen */
+  .bar { bottom: 0; z-index: 54; }
+  .tray { padding-bottom: calc(8px + var(--safe-b)); }
+  .pick-end { padding-bottom: calc(var(--safe-b) + 90px); }
+  #view-pick { padding-bottom: calc(var(--safe-b) + 90px); }
+  body.is-pick .toast { bottom: calc(var(--safe-b) + 76px); }
+  body.is-results .toast { bottom: calc(var(--safe-b) + 20px); }
+  #tab-body { padding-bottom: calc(var(--safe-b) + 20px); }
+  #view-profile { padding-bottom: calc(var(--safe-b) + 40px); }
   #view-profile { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 40px); }
 
   /* Hero on small phones: allow it to be shorter */
