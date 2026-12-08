@@ -162,7 +162,7 @@ h1, h2, h3, p { margin: 0; }
 .badge-new { left: 6px; top: 6px; background: var(--gold); color: var(--gold-ink); }
 .arrow { display: none; }
 
-.t10 .scroller { gap: 0; padding-bottom: 10px; }
+.t10 .scroller { gap: 0; padding-bottom: 10px; padding-left: calc(var(--gutter) - 2px); }
 .t10-card { flex: 0 0 auto !important; flex-direction: row !important; align-items: flex-end !important; width: clamp(130px, 38vw, 240px) !important; gap: 0; }
 .t10-card .num {
   flex: none;
@@ -575,7 +575,7 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 76px + var(--safe-b)); }
 .ab-tabs { gap: 4px; padding: 10px var(--gutter); }
 .ab-tab { position: relative; z-index: 1; flex: none; max-width: none; border: 0; background: none; color: rgba(241, 240, 247, .72); padding: 10px 20px; font-size: 15px; font-weight: 600; transition: color .25s; }
 .ab-tab[aria-selected="true"] { background: none; color: #fff; }
-.ab-pill, .nb-pill { position: absolute; left: 0; pointer-events: none; border-radius: 999px; background: linear-gradient(160deg, rgba(255, 197, 61, .22), rgba(255, 255, 255, .09) 55%); border: 1px solid rgba(255, 197, 61, .26); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); transition: transform .38s cubic-bezier(.3, .9, .3, 1), width .38s cubic-bezier(.3, .9, .3, 1); }
+.ab-pill, .nb-pill { position: absolute; left: 0; pointer-events: none; border-radius: 999px; background: linear-gradient(160deg, rgba(255, 197, 61, .22), rgba(255, 255, 255, .09) 55%); border: 1px solid rgba(255, 197, 61, .26); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); transition: transform .28s cubic-bezier(.3, .9, .3, 1), width .28s cubic-bezier(.3, .9, .3, 1); will-change: transform, width; }
 .ab-pill { top: 10px; bottom: 10px; z-index: 0; }
 .nb-pill { top: 4px; bottom: 4px; border-radius: 18px; z-index: 0; }
 .nb { z-index: 1; }
@@ -583,7 +583,7 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 76px + var(--safe-b)); }
 .nb[aria-selected="true"] { color: #fff; }
 .nb[aria-selected="true"] svg { stroke: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .ab-pill, .nb-pill { transition: none; } }
-.nb-pill { bottom: calc(4px + var(--safe-b)); }
+.nb-pill { bottom: 4px; }
 
 /* results: edit picks */
 .pick-add { flex: 0 0 72px; aspect-ratio: 2 / 3; border: 1.5px dashed rgba(255, 255, 255, .3); border-radius: 8px; background: transparent; color: var(--text); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 0; }
@@ -740,7 +740,7 @@ body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
   .nb { flex: 1; max-width: 100px; flex-direction: column; gap: 3px;
         padding: 8px 2px 5px; font-size: 11px; border-radius: 0; }
   .nb svg { display: block; width: 24px; height: 24px; }
-  .nb-pill { top: 4px; bottom: calc(4px + var(--safe-b)); border-radius: 18px; }
+  .nb-pill { top: 4px; bottom: 4px; border-radius: 18px; }
 
   /* Content must clear the nav + tray on the pick screen */
   #view-pick, #view-results, #view-profile { margin-top: 0; }
@@ -827,3 +827,20 @@ body.sheet-open { overflow: hidden; position: fixed; width: 100%; }
 /* Prevent text from being too small to read on any screen */
 .rtitle { font-size: max(11px, 12.5px); }
 .meta { font-size: max(12px, 14px); }
+
+/* Recommendations empty state (shown when < 3 picks) */
+.recs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px var(--gutter) 40px;
+  min-height: 60vh;
+  gap: 14px;
+}
+.recs-empty-icon { color: var(--gold); opacity: .6; margin-bottom: 4px; }
+.recs-empty-icon svg { width: 52px; height: 52px; }
+.recs-empty h2 { font-size: clamp(20px, 5vw, 26px); font-weight: 800; letter-spacing: -.02em; max-width: 20ch; text-wrap: balance; }
+.recs-empty p { color: var(--muted); font-size: 15px; max-width: 34ch; }
+.recs-empty .btn { margin-top: 6px; min-width: 200px; }

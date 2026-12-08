@@ -283,32 +283,41 @@
   }
   function renderNav() {
     if (view !== "pick" && view !== "results") return;
-    var cs = categories();
-    if (view === "results") cs = cs.filter(function (c) { return recs.some(function (r) { return catOf(r.m) === c; }); });
-    var res = view === "results";
-    var cur = profileOn ? "profile" : view === "pick" ? (cat || "home") : (tab === "foryou" ? "mine" : tab);
+    // Always exactly two tabs: Home and Recommendations
+    var cur = view === "pick" ? "home" : "mine";
+    if (profileOn) cur = "home";   // profile overlay sits on top; home stays highlighted
     function b(key, label, ic, badge) {
       return '<button class="nb" role="tab" type="button" data-nav="' + esc(key) + '" aria-selected="' + (cur === key) + '">' + NAV_IC[ic] +
         (badge ? '<i class="nb-badge">' + badge + "</i>" : "") + "<span>" + esc(label) + "</span></button>";
     }
-    var h = b("home", "Home", "foryou");
-    if (cs.length > 1) cs.forEach(function (c) { h += b(c, CAT_LABEL[c], c); });
-    h += b("profile", "Profile", "profile", sel.length || "");
-    if (recs.length > 0) h += b("mine", "Recommendations", "recs");
     var nav = $("bnav");
-    nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' + h;
-    placeNavPill(false);
+    nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' +
+      b("home", "Home", "foryou") +
+      b("mine", "Recommendations", "recs", sel.length || "");
+    navPillAt = null;
+    placeNavPill(true);
   }
   var navPillAt = null;
   function placeNavPill(instant) {
     var nav = $("bnav"), act = nav.querySelector('.nb[aria-selected="true"]'), p = nav.querySelector(".nb-pill");
-    if (!act || !p || !act.offsetWidth) { navPillAt = null; return; }
-    var w = act.offsetWidth - 8, x = act.offsetLeft + 4;
-    if (!instant && navPillAt) {                       // start where the pill was, then glide to the new tab
-      p.style.transition = "none"; p.style.width = navPillAt.w + "px"; p.style.transform = "translateX(" + navPillAt.x + "px)";
-      void p.offsetWidth; p.style.transition = "";
-    } else p.style.transition = "none";
-    p.style.width = w + "px"; p.style.transform = "translateX(" + x + "px)";
+    if (!act || !p) { navPillAt = null; return; }
+    // Use getBoundingClientRect so padding, scrolling and layout shifts don't throw the position off
+    var nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
+    if (!ar.width) { navPillAt = null; return; }
+    var w = ar.width - 8, x = ar.left - nr.left + 4;
+    if (!instant && navPillAt) {
+      // Snap pill to its last known position first (no transition), then let CSS transition it to the new spot
+      p.style.transition = "none";
+      p.style.width = navPillAt.w + "px";
+      p.style.transform = "translateX(" + navPillAt.x + "px)";
+      void p.offsetWidth;
+      p.style.transition = "";
+    } else {
+      // Instant: no animation at all (first render or explicit instant move)
+      p.style.transition = "none";
+    }
+    p.style.width = w + "px";
+    p.style.transform = "translateX(" + x + "px)";
     if (instant || !navPillAt) { void p.offsetWidth; p.style.transition = ""; }
     navPillAt = { x: x, w: w };
   }
@@ -326,22 +335,23 @@
     placeNavPill(false);
   }
   function onNav(key) {
-    if (key === "home" && view === "results") {          // Home on the results screen = back to the page where you pick movies
-      if (profileOn) { profileOn = false; applyVis(); }
-      toPick(); renderNav(); return;
-    }
-    var keys = navKeys(), from = navCur(), d = keys.indexOf(key) - keys.indexOf(from);
+    var from = navCur();
     if (key !== from) quickNav(key);
     requestAnimationFrame(function () {
-      setTimeout(function () { doNav(key); if (d && from) slideIn(d); }, 0);
+      setTimeout(function () { doNav(key); }, 0);
     });
   }
   function doNav(key) {
-    if (key === "profile") { if (!profileOn) showProfile(true); else window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var wasP = profileOn;
     if (profileOn) { profileOn = false; applyVis(); }
-    if (key === "mine") {                              // Recommendations tab: always go to results view
+    if (key === "home") {
+      if (view === "results") { toPick(); renderNav(); return; }
+      cat = ""; shown = PAGE; renderPick(); renderNav(); watch(); window.scrollTo(0, 0);
+      return;
+    }
+    if (key === "mine") {
       if (view !== "results") {
+        // Switch to results view — show empty state if not enough picks
         tab = "foryou"; tabShown = TABPAGE;
         renderResults();
         showView("results");
@@ -349,15 +359,6 @@
         return;
       }
       tab = "foryou"; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0); return;
-    }
-    if (view === "pick") {
-      var next = key === "home" ? "" : key;
-      if (!wasP && next === cat) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-      cat = next; shown = PAGE; renderPick(); renderNav(); watch(); window.scrollTo(0, 0);
-    } else {
-      var t = key === "home" || key === "mine" ? "foryou" : key;
-      if (!wasP && t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-      tab = t; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0);
     }
   }
 
@@ -686,6 +687,20 @@
   function renderTab() {
     var b = $("tab-body"), html = "";
     rowN = 0;
+
+    // Not enough picks yet — show a prompt instead of recommendations
+    if (sel.length < MIN) {
+      var need = MIN - sel.length;
+      b.innerHTML = '<div class="recs-empty">' +
+        '<div class="recs-empty-icon">' + NAV_IC.recs + "</div>" +
+        "<h2>Pick " + (sel.length === 0 ? "at least " + MIN : need + " more") + " movie" + (need === 1 ? "" : "s") + " to get recommendations</h2>" +
+        '<p>Tap movies on the Home screen that you enjoy. We\'ll find more like them.</p>' +
+        '<button class="btn btn-primary" type="button" data-nav="home">Go pick movies</button>' +
+        "</div>";
+      watch();
+      return;
+    }
+
     if (tab === "foryou") {
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
       html += picksHtml();
@@ -742,10 +757,11 @@
   }
   function renderResults() {
     if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
-    $("results-body").innerHTML = (tab === "foryou" ? heroCarousel() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
+    var showHero = tab === "foryou" && sel.length >= MIN && recs.length > 0;
+    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
     renderNav();
     renderTab();
-    wireCarousel();
+    if (showHero) wireCarousel();
     onScroll();
   }
 
@@ -931,7 +947,14 @@
     persist();
     if (sheetOpen) closeSheetAll();
     if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) { var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; } return; }
-    if (!sel.length) { var wasP = profileOn; toPick(); if (wasP) showProfile(true); return; }
+    // On results screen: if no picks left go home, otherwise re-render (may show empty state if < MIN)
+    if (!sel.length) { recs = []; recMap = new Map(); toPick(); return; }
+    if (sel.length < MIN) {
+      // Not enough picks — clear recs and show empty state without leaving results
+      recs = []; recMap = new Map();
+      renderResults();
+      return;
+    }
     refresh().then(function () { if (profileOn) renderProfile(); });
   }
   function restart() {
