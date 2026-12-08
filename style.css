@@ -898,3 +898,15 @@ body.sheet-open { overflow: hidden; }
 .nb-reset svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .nb-reset:active { transform: scale(.96); }
 @media (hover: hover) { .nb-reset:hover { color: var(--text); border-color: rgba(255, 255, 255, .3); } }
+
+/* Start over confirmation popup */
+.dlg { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5, 6, 14, .78); opacity: 0; transition: opacity .2s; }
+.dlg.show { opacity: 1; }
+.dlg-card { width: 100%; max-width: 380px; padding: 26px 22px 20px; border-radius: 22px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 24px 60px rgba(0, 0, 0, .6); text-align: center; transform: translateY(14px) scale(.97); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.dlg.show .dlg-card { transform: none; }
+.dlg-ic { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 197, 61, .14); color: var(--gold); }
+.dlg-ic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dlg-card h2 { margin: 0 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.dlg-card p { margin: 0 0 20px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.dlg-act { display: flex; gap: 10px; }
+.dlg-act .btn { flex: 1; justify-content: center; }

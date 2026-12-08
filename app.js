@@ -337,12 +337,14 @@
     placeNavPill(false);
   }
   function onNav(key) {
+    if (goBusy) return;                            // results are being prepared: ignore taps until they are ready
     var from = navCur();
     if (key !== from) quickNav(key);
     doNav(key);
   }
   function doNav(key) {
     var wasP = profileOn;
+    clearTimeout(autoGoT);                         // you chose a tab yourself: drop the pending automatic jump
     if (profileOn) { profileOn = false; applyVis(); }
     if (key === "home") {
       pickY = 0;                                    // the Home tab always opens at the top, not where you were before
@@ -612,8 +614,11 @@
       recSig = sigNow;
     });
   }
+  var autoGoT = 0, goBusy = false;               // goBusy: one recommendation run at a time (fast taps used to start two)
   function go() {
-    if (sel.length < MIN) return;
+    clearTimeout(autoGoT);
+    if (sel.length < MIN || goBusy) return;
+    goBusy = true;
     if (view === "pick") { pickY = window.scrollY; }
     if (!pushedR) { history.pushState({ v: "r" }, ""); pushedR = true; }
     showView("loading");
@@ -625,12 +630,12 @@
     compute().then(function () {
       return new Promise(function (res) { setTimeout(res, Math.max(0, 1900 - (Date.now() - t0))); });
     }).then(function () {
-      clearInterval(loadT);
+      clearInterval(loadT); goBusy = false;
       tab = "foryou"; tabShown = TABPAGE;
       renderResults();
       showView("results");
       window.scrollTo(0, 0);
-    }).catch(function () { clearInterval(loadT); showView("error"); });
+    }).catch(function () { clearInterval(loadT); goBusy = false; showView("error"); });
   }
   function refresh() {
     var y = window.scrollY;
@@ -945,11 +950,26 @@
       if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) renderSearchDone(); }
       else refresh().then(function () { if (profileOn) renderProfile(); });
     }
-    if (!had && view === "pick" && sel.length === MIN) {            // the last of the 3 picks: go straight to the results
+    var last = !had && view === "pick" && sel.length === MIN;       // the last of the 3 picks: go to the results
+    toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 added to your picks"));
+    if (last) {
       if (searchOpen) closeSearch();
-      return setTimeout(go, 350);
+      clearTimeout(autoGoT); autoGoT = setTimeout(go, 900);       // long enough to read the message
     }
-    toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : " \u00b7 added to your picks"));
+  }
+  /* ---------- "Start over?" confirmation (our own popup, not the browser's) ---------- */
+  var dlgFrom = null;
+  function openDlg() {
+    var d = $("dlg");
+    dlgFrom = document.activeElement;
+    d.hidden = false;
+    requestAnimationFrame(function () { d.classList.add("show"); var c = d.querySelector('[data-dlg="no"]'); if (c) c.focus({ preventScroll: true }); });
+  }
+  function closeDlg() {
+    var d = $("dlg");
+    d.classList.remove("show");
+    setTimeout(function () { if (!d.classList.contains("show")) d.hidden = true; }, 200);
+    if (dlgFrom && dlgFrom.focus && document.contains(dlgFrom)) { try { dlgFrom.focus({ preventScroll: true }); } catch (e) {} }
   }
   function removeRated() {
     var k = rateFor;
@@ -1027,7 +1047,7 @@
     } else if (t.dataset.unlike) {
       act("unlike", t.dataset.unlike);
     } else if (t.dataset.reset) {
-      if (window.confirm("Start over? This clears all your picks and star ratings.")) restart();
+      openDlg();
     } else if (t.dataset.rate) {
       openRate(t.dataset.rate);
     } else if (t.dataset.act) {
@@ -1074,7 +1094,15 @@
       if (e.target.closest("[data-rm]")) return removeRated();
       if (e.target.id === "rate" || e.target.closest("[data-rate-close]")) closeRate();
     });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("rate").hidden) closeRate(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (!$("dlg").hidden) closeDlg(); else if (!$("rate").hidden) closeRate();
+    });
+    $("dlg").addEventListener("click", function (e) {
+      var a = e.target.closest("[data-dlg]");
+      if (a && a.dataset.dlg === "yes") { closeDlg(); restart(); toast("Started over. Pick your movies again."); }
+      else if (a || e.target.id === "dlg") closeDlg();
+    });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);
     $("btn-search").addEventListener("click", function () { openSearch("", true); });

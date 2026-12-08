@@ -130,6 +130,19 @@
     </div>
   </div>
 
+  <!-- Start over confirmation -->
+  <div id="dlg" class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d" hidden>
+    <div class="dlg-card">
+      <div class="dlg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/></svg></div>
+      <h2 id="dlg-t">Start over?</h2>
+      <p id="dlg-d">This clears all your picks and star ratings, and you pick your movies again from the start.</p>
+      <div class="dlg-act">
+        <button class="btn btn-glass" type="button" data-dlg="no">Cancel</button>
+        <button class="btn btn-primary" type="button" data-dlg="yes">Start over</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
