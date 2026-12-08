@@ -1,0 +1,16 @@
+# MovieLens id = TMDB movie id. Verified on themoviedb.org.
+ml-510 = 966     # The Magnificent Seven (1960). MovieLens lists the wrong year (1954)
+ml-189 = 530     # A Grand Day Out (TMDB dates it 1990, MovieLens 1992)
+ml-600 = 11210   # Daniel Defoe's Robinson Crusoe (1997, Pierce Brosnan)
+
+# Same film, different title or release year on TMDB (found with --explain-unmatched)
+ml-330 = 6072        # 187 = One Eight Seven (1997)
+ml-1620 = 36807      # The Sixth Man = The 6th Man (1997)
+ml-1427 = 116844     # Drunks (TMDB dates it 1997)
+ml-838 = 45450       # In the Line of Duty 2 = Royal Warriors (1986)
+ml-861 = 28198       # Nosferatu a Venezia = Nosferatu in Venice (1988)
+ml-1361 = 67365      # The Search for One-eye Jimmy (TMDB 1994)
+ml-897 = 438108      # Time Tracers (TMDB 1997)
+ml-1365 = 49688      # Johnny 100 Pesos = Johnny One Hundred Pesos (1993)
+ml-1498 = 559489     # Farmer & Chase (TMDB 1997)
+ml-1667 = 291634     # The Next Step (TMDB 1997)

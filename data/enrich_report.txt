@@ -1,204 +1,32 @@
 # Written by tools/enrich_movielens.py. It covers THIS run only (titles already done in an earlier run are not listed again;
 # use --force for a full report). Fix a title by adding 'ml-<id> = <TMDB movie id>' to data/tmdb_overrides.txt and re-running.
 
-## Not matched on TMDB, or lookup failed (68)
-ml-228 Star Trek: The Wrath of Khan (1982)   no TMDB match
-ml-11 Seven (1995)   no TMDB match
-ml-154 Monty Python's Life of Brian (1979)   no TMDB match
-ml-55 The Professional (1994)   no TMDB match
-ml-455 Jackie Chan's First Strike (1996)   no TMDB match
-ml-243 Jungle2Jungle (1997)   no TMDB match
-ml-509 My Left Foot (1989)   no TMDB match
-ml-510 The Magnificent Seven (1954)   no TMDB match
-ml-421 William Shakespeare's Romeo and Juliet (1996)   no TMDB match
-ml-665 Alien 3 (1992)   no TMDB match
-ml-189 A Grand Day Out (1992)   no TMDB match
-ml-128 Supercop (1992)   no TMDB match
-ml-488 Sunset Blvd. (1950)   no TMDB match
-ml-413 Tales from the Crypt Presents: Bordello of Blood (1996)   no TMDB match
-ml-683 Rocket Man (1997)   no TMDB match
-ml-539 Mouse Hunt (1997)   no TMDB match
-ml-379 Tales From the Crypt Presents: Demon Knight (1995)   no TMDB match
-ml-330 187 (1997)   no TMDB match
-ml-1021 8 1/2 (1963)   no TMDB match
-ml-1019 Die xue shuang xiong (1989)   no TMDB match
+## Not matched on TMDB, or lookup failed (10)
 ml-563 Stephen King's The Langoliers (1995)   no TMDB match
-ml-863 The Garden of Finzi-Contini (1970)   no TMDB match
-ml-795 Richie Rich (1994)   no TMDB match
-ml-84 Robert A. Heinlein's The Puppet Masters (1994)   no TMDB match
-ml-1230 Ready to Wear (1994)   no TMDB match
-ml-557 Farinelli: il castrato (1994)   no TMDB match
-ml-1229 Poison Ivy II (1995)   no TMDB match
-ml-1421 My Crazy Life (1993)   no TMDB match
-ml-1087 Bloodsport 2 (1995)   no TMDB match
-ml-1184 The Endless Summer 2 (1994)   no TMDB match
-ml-912 U.S. Marshalls (1998)   no TMDB match
-ml-1620 The Sixth Man (1997)   no TMDB match
-ml-1405 Boy's Life 2 (1997)   no TMDB match
-ml-1591 Duoluo tianshi (1995)   no TMDB match
-ml-1427 Drunks (1995)   no TMDB match
 ml-1592 The Magic Hour (1998)   no TMDB match
-ml-838 In the Line of Duty 2 (1987)   no TMDB match
-ml-851 Two or Three Things I Know About Her (1966)   no TMDB match
-ml-1275 Killer (1994)   no TMDB match
 ml-1410 Harlem (1993)   no TMDB match
-ml-1535 Enfer, L' (1994)   no TMDB match
-ml-1560 Clean Slate (1981)   no TMDB match
-ml-861 Nosferatu a Venezia (1986)   no TMDB match
-ml-1361 The Search for One-eye Jimmy (1996)   no TMDB match
 ml-1420 Gilligan's Island: The Movie (1998)   no TMDB match
 ml-1516 The Wedding Gift (1994)   no TMDB match
-ml-600 Daniel Defoe's Robinson Crusoe (1996)   no TMDB match
-ml-897 Time Tracers (1995)   no TMDB match
 ml-907 Vermin (1998)   no TMDB match
 ml-1304 New York Cop (1996)   no TMDB match
 ml-1358 The Deadly Cure (1996)   no TMDB match
 ml-1359 Boys in Venice (1996)   no TMDB match
-ml-1365 Johnny 100 Pesos (1993)   no TMDB match
-ml-1497 The Line King: Al Hirschfeld (1996)   no TMDB match
-ml-599 Police Story 4: Project S (1993)   no TMDB match
-ml-1201 Marlene Dietrich: Shadow and Light (1996)   no TMDB match
 ml-1235 The Big Bang Theory (1994)   no TMDB match
-ml-1498 Farmer & Chase (1995)   no TMDB match
-ml-1536 Aiqing wansui (1994)   no TMDB match
-ml-1563 The Promise (1994)   no TMDB match
-ml-1575 I, Worst of All (1990)   no TMDB match
-ml-1583 The Invitation (1986)   no TMDB match
-ml-1586 Lashou shentan (1992)   no TMDB match
-ml-1630 The Silence of the Palace (1994)   no TMDB match
-ml-1634 Etz Hadomim Tafus (1994)   no TMDB match
-ml-1667 The Next Step (1995)   no TMDB match
-ml-1678 Mat' i syn (1997)   no TMDB match
-ml-1681 You So Crazy (1994)   no TMDB match
 
-## Matched, but not an exact title+year match: please eyeball (127)
-year+1   ml-168 Monty Python and the Holy Grail (1974)  ->  TMDB 762
-year+1   ml-483 Casablanca (1942)  ->  TMDB 289
-year+1   ml-474 Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1963)  ->  TMDB 935
-year+1   ml-99 Snow White and the Seven Dwarfs (1937)  ->  TMDB 408
-year+1   ml-498 The African Queen (1951)  ->  TMDB 488
-year+1   ml-184 Army of Darkness (1993)  ->  TMDB 766
-year+1   ml-93 Welcome to the Dollhouse (1995)  ->  TMDB 11446
-year+1   ml-408 A Close Shave (1995)  ->  TMDB 532
-year+1   ml-679 Conan the Barbarian (1981)  ->  TMDB 9387
-year+1   ml-163 The Return of the Pink Panther (1974)  ->  TMDB 11843
-year+1   ml-652 Rosencrantz and Guildenstern Are Dead (1990)  ->  TMDB 18971
-year+1   ml-32 Crumb (1994)  ->  TMDB 26564
-year+1   ml-44 Dolores Claiborne (1994)  ->  TMDB 11929
-year+1   ml-778 Don Juan DeMarco (1995)  ->  TMDB 1909
-fuzzy    ml-384 Naked Gun 33 1/3: The Final Insult (1994)  ->  TMDB 36593
-year+1   ml-813 The Celluloid Closet (1995)  ->  TMDB 32562
-year+1   ml-466 Red Rock West (1992)  ->  TMDB 10427
-year+1   ml-139 The Love Bug (1969)  ->  TMDB 14136
-year+1   ml-789 Swimming with Sharks (1995)  ->  TMDB 20306
-year+1   ml-1007 Waiting for Guffman (1996)  ->  TMDB 16448
-year+1   ml-963 Some Folks Call It a Sling Blade (1993)  ->  TMDB 27768
-year+1   ml-57 Priest (1994)  ->  TMDB 40156
-year+1   ml-943 Killing Zoe (1994)  ->  TMDB 507
-year+1   ml-646 Once Upon a Time in the West (1969)  ->  TMDB 335
-year+1   ml-961 Orlando (1993)  ->  TMDB 9300
-year+1   ml-719 Canadian Bacon (1994)  ->  TMDB 1775
-year+1   ml-279 Once Upon a Time... When We Were Colored (1995)  ->  TMDB 146599
-year+1   ml-645 Paris Is Burning (1990)  ->  TMDB 31225
-year+1   ml-376 Houseguest (1994)  ->  TMDB 17207
-year+1   ml-532 Kama Sutra: A Tale of Love (1996)  ->  TMDB 28005
-year+1   ml-624 The Three Caballeros (1945)  ->  TMDB 15947
-year+1   ml-985 Blood & Wine (1997)  ->  TMDB 31640
-year+1   ml-1086 It's My Party (1995)  ->  TMDB 33245
-year+1   ml-1296 Indian Summer (1996)  ->  TMDB 80173
-fuzzy    ml-424 Children of the Corn: The Gathering (1996)  ->  TMDB 25750
-year+1   ml-1153 Backbeat (1993)  ->  TMDB 12635
-year+1   ml-1178 Major Payne (1994)  ->  TMDB 11008
-year+1   ml-1248 Blink (1994)  ->  TMDB 26203
-year+1   ml-773 Mute Witness (1994)  ->  TMDB 48787
-fuzzy    ml-256 When the Cats Away (1996)  ->  TMDB 11956
-year+1   ml-115 The Haunted World of Edward D. Wood Jr. (1995)  ->  TMDB 73183
-year+1   ml-533 The Daytrippers (1996)  ->  TMDB 49806
-year+1   ml-1143 Hard Eight (1996)  ->  TMDB 8052
-year+1   ml-377 Heavyweights (1994)  ->  TMDB 14819
-year+1   ml-1192 The Boys of St. Vincent (1993)  ->  TMDB 32119
-year+1   ml-1015 Shiloh (1997)  ->  TMDB 33660
-year+1   ml-1166 Love & Human Remains (1993)  ->  TMDB 15730
-year+1   ml-1266 Bread and Chocolate (1973)  ->  TMDB 51242
-year+1   ml-390 Fear of a Black Hat (1993)  ->  TMDB 20239
-year+1   ml-1056 Cronos (1992)  ->  TMDB 11655
-year+1   ml-1282 The Grass Harp (1995)  ->  TMDB 46732
-year+1   ml-37 Nadja (1994)  ->  TMDB 34574
-year+1   ml-1102 Two Much (1996)  ->  TMDB 46029
-year+1   ml-1294 Ayn Rand: A Sense of Life (1997)  ->  TMDB 49645
-year+1   ml-1394 Swept from the Sea (1997)  ->  TMDB 1959
-year+1   ml-1456 Beat the Devil (1954)  ->  TMDB 22733
-year+1   ml-668 Blood Beach (1981)  ->  TMDB 37843
-year+1   ml-1083 Albino Alligator (1996)  ->  TMDB 8744
-year+1   ml-1233 Nénette et Boni (1996)  ->  TMDB 99002
-year+1   ml-1395 Hurricane Streets (1998)  ->  TMDB 125052
-year+1   ml-1474 Nina Takes a Lover (1994)  ->  TMDB 131957
-year+1   ml-75 Brother Minister: The Assassination of Malcolm X (1994)  ->  TMDB 316098
-year+1   ml-799 Boys Life (1995)  ->  TMDB 39953
-year+1   ml-868 Hearts and Minds (1996)  ->  TMDB 55146
-year+1   ml-1344 The Story of Xinghua (1993)  ->  TMDB 297645
-year+1   ml-1346 Dingo (1992)  ->  TMDB 66634
-year+1   ml-1487 Even Cowgirls Get the Blues (1993)  ->  TMDB 34444
-year+1   ml-1495 Flirt (1995)  ->  TMDB 46986
-year+1   ml-119 Maya Lin: A Strong Clear Vision (1994)  ->  TMDB 85778
-year+1   ml-626 So Dear to My Heart (1949)  ->  TMDB 29682
-year+1   ml-777 Castle Freak (1995)  ->  TMDB 18256
-year+1   ml-839 Loch Ness (1995)  ->  TMDB 51043
-year+1   ml-987 Underworld (1997)  ->  TMDB 85242
-year+1   ml-1259 Pie in the Sky (1995)  ->  TMDB 110972
-year+1   ml-1331 The Last Klezmer: Leopold Kozlowski, His Life and Music (1995)  ->  TMDB 706007
-year+1   ml-1338 Two Deaths (1995)  ->  TMDB 124645
-year+1   ml-1369 The Forbidden Christ (1950)  ->  TMDB 199512
-year+1   ml-1402 Ciao, Professore! (1993)  ->  TMDB 23637
-year+1   ml-1403 Caro Diario (1994)  ->  TMDB 25403
-year+1   ml-1539 Being Human (1993)  ->  TMDB 46924
-year+1   ml-1589 Schizopolis (1996)  ->  TMDB 16375
-year+1   ml-1600 Guantanamera (1994)  ->  TMDB 43775
-year+1   ml-817 Frisk (1995)  ->  TMDB 40926
-year+1   ml-1357 For the Moment (1994)  ->  TMDB 37218
-year+1   ml-1384 Squeeze (1996)  ->  TMDB 49235
-year+1   ml-1389 Mondo (1996)  ->  TMDB 124834
-year+1   ml-1484 The Jerky Boys (1994)  ->  TMDB 18713
-year+1   ml-1607 Hurricane Streets (1998)  ->  TMDB 125052
-year+1   ml-1622 Paris, France (1993)  ->  TMDB 161158
-year+1   ml-784 Beyond Bedlam (1993)  ->  TMDB 56428
-year+1   ml-913 Love and Death on Long Island (1997)  ->  TMDB 47452
-year+1   ml-957 Pushing Hands (1992)  ->  TMDB 25296
-year+1   ml-1080 Celestial Clockwork (1994)  ->  TMDB 145079
-year+1   ml-1306 Delta of Venus (1994)  ->  TMDB 38867
-year+1   ml-1307 Carmen Miranda: Bananas Is My Business (1994)  ->  TMDB 255546
-year+1   ml-1321 Open Season (1996)  ->  TMDB 203119
-year+1   ml-1390 The Innocent Sleep (1995)  ->  TMDB 249358
-year+1   ml-1433 Men of Means (1998)  ->  TMDB 216794
-year+1   ml-1481 S.F.W. (1994)  ->  TMDB 29444
-year+1   ml-1502 Naked in New York (1994)  ->  TMDB 11800
-year+1   ml-1542 The Scarlet Letter (1926)  ->  TMDB 85638
-year+1   ml-1646 Men With Guns (1997)  ->  TMDB 44641
-year+1   ml-1656 Little City (1998)  ->  TMDB 102732
-year+1   ml-830 Power 98 (1995)  ->  TMDB 109478
-year+1   ml-857 Paris Was a Woman (1995)  ->  TMDB 96288
-year+1   ml-1130 Jupiter's Wife (1994)  ->  TMDB 290157
-year+1   ml-1329 The Low Life (1994)  ->  TMDB 87169
-year+1   ml-1366 JLG/JLG - autoportrait de décembre (1994)  ->  TMDB 104931
-year+1   ml-1492 Window to Paris (1994)  ->  TMDB 41043
-year+1   ml-1493 A Modern Affair (1995)  ->  TMDB 123505
-year+1   ml-1505 Killer: A Journal of Murder (1995)  ->  TMDB 59569
-year+1   ml-1557 Yankee Zulu (1994)  ->  TMDB 16417
-year+1   ml-1559 Hostile Intentions (1994)  ->  TMDB 288173
-year+1   ml-1568 Vermont Is For Lovers (1992)  ->  TMDB 215107
-year+1   ml-1572 Wend Kuuni (1982)  ->  TMDB 181083
-year+1   ml-1603 Angela (1995)  ->  TMDB 32622
-year+1   ml-1604 He Walked by Night (1948)  ->  TMDB 31556
-year+1   ml-1616 Desert Winds (1995)  ->  TMDB 267188
-year+1   ml-1619 All Things Fair (1996)  ->  TMDB 27098
-year+1   ml-1627 The Wife (1995)  ->  TMDB 83720
-year+1   ml-1633 Á köldum klaka (1994)  ->  TMDB 68445
-year+1   ml-1636 Brothers in Trouble (1995)  ->  TMDB 124613
-year+1   ml-1648 Niagara, Niagara (1997)  ->  TMDB 53092
-year+1   ml-1660 Small Faces (1995)  ->  TMDB 42758
-year+1   ml-1663 Nothing Personal (1995)  ->  TMDB 125587
-year+1   ml-1671 A Further Gesture (1996)  ->  TMDB 47112
-year+1   ml-1679 B. Monkey (1998)  ->  TMDB 2923
+## Matched, but not an exact title+year match: please eyeball (13)
+override ml-510 The Magnificent Seven (1954)  ->  TMDB 966
+override ml-189 A Grand Day Out (1992)  ->  TMDB 530
+override ml-330 187 (1997)  ->  TMDB 6072
+override ml-1620 The Sixth Man (1997)  ->  TMDB 36807
+override ml-1427 Drunks (1995)  ->  TMDB 116844
+override ml-838 In the Line of Duty 2 (1987)  ->  TMDB 45450
+override ml-861 Nosferatu a Venezia (1986)  ->  TMDB 28198
+override ml-1361 The Search for One-eye Jimmy (1996)  ->  TMDB 67365
+override ml-600 Daniel Defoe's Robinson Crusoe (1996)  ->  TMDB 11210
+override ml-897 Time Tracers (1995)  ->  TMDB 438108
+override ml-1365 Johnny 100 Pesos (1993)  ->  TMDB 49688
+override ml-1498 Farmer & Chase (1995)  ->  TMDB 559489
+override ml-1667 The Next Step (1995)  ->  TMDB 291634
 
 ## Matched, but something is missing (4)
 ml-458 Nixon (1995)   banner download failed (bad image response (HTTP 200))

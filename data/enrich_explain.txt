@@ -1,0 +1,218 @@
+# What TMDB returns for each title that is still unmatched (21 titles)
+
+==============================================================================
+ml-330  187 (1997)  alternative titles: none
+
+search '187' year=1997 -> 1 results   ==> no match
+    6072     One Eight Seven                               One Eight Seven                1997
+
+search '187' year=- -> 20 results   ==> no match
+    1465529  RISE 187                                      RISE 187                       2025
+    1481697  Building 187                                  Immeuble 187                   
+    1781581  Krush 187                                     Krush 187                      2026
+    1824652  Villa 187                                     Villa 187                      2025
+
+==============================================================================
+ml-563  Stephen King's The Langoliers (1995)  alternative titles: none
+
+search "Stephen King's The Langoliers" year=1995 -> 0 results   ==> no match
+
+search "Stephen King's The Langoliers" year=- -> 0 results   ==> no match
+
+search 'The Langoliers' year=1995 -> 0 results   ==> no match
+
+==============================================================================
+ml-1620  The Sixth Man (1997)  alternative titles: none
+
+search 'The Sixth Man' year=1997 -> 1 results   ==> no match
+    36807    The 6th Man                                   The 6th Man                    1997
+
+search 'The Sixth Man' year=- -> 1 results   ==> no match
+    36807    The 6th Man                                   The 6th Man                    1997
+
+==============================================================================
+ml-1405  Boy's Life 2 (1997)  alternative titles: none
+
+search "Boy's Life 2" year=1997 -> 0 results   ==> no match
+
+search "Boy's Life 2" year=- -> 0 results   ==> no match
+
+==============================================================================
+ml-1427  Drunks (1995)  alternative titles: none
+
+search 'Drunks' year=1995 -> 1 results   ==> no match
+    116844   Drunks                                        Drunks                         1997
+
+search 'Drunks' year=- -> 7 results   ==> no match
+    116844   Drunks                                        Drunks                         1997
+    115039   Punch Drunks                                  Punch Drunks                   1934
+    892768   Zoltan Kaszas: Dancin' With Drunks            Zoltan Kaszas: Dancin' With Dr 2020
+    1690190  Two Drunks, a Ghost and The Bear              Two Drunks, a Ghost and The Be 2026
+
+==============================================================================
+ml-1592  The Magic Hour (1998)  alternative titles: none
+
+search 'The Magic Hour' year=1998 -> 0 results   ==> no match
+
+search 'The Magic Hour' year=- -> 10 results   ==> no match
+    46361    The Magic Hour                                ザ・マジックアワー                      2008
+    1322688  Magic Hour, The Seventeen                     Magic Hour, The Seventeen      2024
+    741402   The Magic Hour                                The Magic Hour                 2009
+    1614952  The Magic Hour                                The Magic Hour                 2011
+
+==============================================================================
+ml-838  In the Line of Duty 2 (1987)  alternative titles: none
+
+search 'In the Line of Duty 2' year=1987 -> 2 results   ==> no match
+    45450    Royal Warriors                                皇家戰士                           1986
+    39448    Yes, Madam!                                   皇家師姐                           1985
+
+search 'In the Line of Duty 2' year=- -> 4 results   ==> no match
+    45450    Royal Warriors                                皇家戰士                           1986
+    39448    Yes, Madam!                                   皇家師姐                           1985
+    52695    In the Line of Duty 3                         皇家師姐III雌雄大盜                    1988
+    170809   In the Line of Duty 5: Middle Man             皇家師姐５：中間人                      1990
+
+==============================================================================
+ml-1410  Harlem (1993)  alternative titles: none
+
+search 'Harlem' year=1993 -> 2 results   ==> no match
+    39349    Sugar Hill                                    Sugar Hill                     1994
+    493      Shaft's Big Score!                            Shaft's Big Score!             1972
+
+search 'Harlem' year=- -> 20 results   ==> no match
+    9085     Harlem Nights                                 Harlem Nights                  1989
+    85456    Harlem Aria                                   Harlem Aria                    1999
+    327056   Harlem                                        Harlem                         1943
+    1250921  HARLEM FRAGMENTS                              HARLEM FRAGMENTS               
+
+==============================================================================
+ml-861  Nosferatu a Venezia (1986)  alternative titles: ['Nosferatu in Venice']
+
+search 'Nosferatu a Venezia' year=1986 -> 0 results   ==> no match
+
+search 'Nosferatu a Venezia' year=- -> 1 results   ==> no match
+    28198    Nosferatu in Venice                           Nosferatu a Venezia            1988
+
+search 'Nosferatu in Venice' year=1986 -> 0 results   ==> no match
+
+search 'Nosferatu in Venice' year=- -> 1 results   ==> no match
+    28198    Nosferatu in Venice                           Nosferatu a Venezia            1988
+
+==============================================================================
+ml-1361  The Search for One-eye Jimmy (1996)  alternative titles: none
+
+search 'The Search for One-eye Jimmy' year=1996 -> 1 results   ==> no match
+    67365    The Search for One-eye Jimmy                  The Search for One-eye Jimmy   1994
+
+search 'The Search for One-eye Jimmy' year=- -> 1 results   ==> no match
+    67365    The Search for One-eye Jimmy                  The Search for One-eye Jimmy   1994
+
+==============================================================================
+ml-1420  Gilligan's Island: The Movie (1998)  alternative titles: none
+
+search "Gilligan's Island: The Movie" year=1998 -> 0 results   ==> no match
+
+search "Gilligan's Island: The Movie" year=- -> 0 results   ==> no match
+
+search "Gilligan's Island" year=1998 -> 0 results   ==> no match
+
+search 'The Movie' year=1998 -> 20 results   ==> no match
+    14444    The Rugrats Movie                             The Rugrats Movie              1998
+    10228    Pokémon: The First Movie                      劇場版ポケットモンスター ミュウツーの逆襲          1998
+    40750    The Wiggles Movie                             The Wiggles Movie              1997
+    33719    Rudolph the Red-Nosed Reindeer: The Movie     Rudolph the Red-Nosed Reindeer 1998
+
+==============================================================================
+ml-1516  The Wedding Gift (1994)  alternative titles: none
+
+search 'The Wedding Gift' year=1994 -> 1 results   ==> no match
+    53185    Wide-Eyed and Legless                         Wide-Eyed and Legless          1993
+
+search 'The Wedding Gift' year=- -> 7 results   ==> no match
+    557045   The Wedding Gift                              The Wedding Gift               2016
+    655862   The Best Wedding Gift                         The Best Wedding Gift          2018
+    689927   JL Family Ranch: The Wedding Gift             JL Family Ranch: The Wedding G 2020
+    541307   The Wedding Gift                              Свадебный подарок              1983
+
+==============================================================================
+ml-897  Time Tracers (1995)  alternative titles: none
+
+search 'Time Tracers' year=1995 -> 0 results   ==> no match
+
+search 'Time Tracers' year=- -> 1 results   ==> no match
+    438108   Time Tracers                                  Time Tracers                   1997
+
+==============================================================================
+ml-907  Vermin (1998)  alternative titles: none
+
+search 'Vermin' year=1998 -> 1 results   ==> no match
+    705118   Terra Vermin                                  Terra Vermin                   1998
+
+search 'Vermin' year=- -> 20 results   ==> no match
+    883975   Vermin                                        ダニ                             1965
+    816707   Vermin                                        Alimañas                       2023
+    544878   Vermin                                        Vermine                        2018
+    1247242  Vermin                                        Vermin                         2025
+
+==============================================================================
+ml-1304  New York Cop (1996)  alternative titles: none
+
+search 'New York Cop' year=1996 -> 0 results   ==> no match
+
+search 'New York Cop' year=- -> 8 results   ==> no match
+    109560   New York Undercover Cop                       New York Undercover Cop        1993
+    1423474  New York Cop                                  New York Cop                   1991
+    766765   New York Cops                                 New York Cops                  
+    805      Rosemary's Baby                               Rosemary's Baby                1968
+
+==============================================================================
+ml-1358  The Deadly Cure (1996)  alternative titles: none
+
+search 'The Deadly Cure' year=1996 -> 0 results   ==> no match
+
+search 'The Deadly Cure' year=- -> 1 results   ==> no match
+    603385   The Deadly Cure                               The Deadly Cure                1993
+
+==============================================================================
+ml-1359  Boys in Venice (1996)  alternative titles: none
+
+search 'Boys in Venice' year=1996 -> 0 results   ==> no match
+
+search 'Boys in Venice' year=- -> 0 results   ==> no match
+
+==============================================================================
+ml-1365  Johnny 100 Pesos (1993)  alternative titles: none
+
+search 'Johnny 100 Pesos' year=1993 -> 1 results   ==> no match
+    49688    Johnny One Hundred Pesos                      Johnny cien pesos              1993
+
+search 'Johnny 100 Pesos' year=- -> 2 results   ==> no match
+    512545   Johnny 100 Pesos: Chapter Two                 Johnny 100 Pesos: Capítulo dos 2017
+    49688    Johnny One Hundred Pesos                      Johnny cien pesos              1993
+
+==============================================================================
+ml-1235  The Big Bang Theory (1994)  alternative titles: none
+
+search 'The Big Bang Theory' year=1994 -> 0 results   ==> no match
+
+search 'The Big Bang Theory' year=- -> 0 results   ==> no match
+
+==============================================================================
+ml-1498  Farmer & Chase (1995)  alternative titles: none
+
+search 'Farmer & Chase' year=1995 -> 0 results   ==> no match
+
+search 'Farmer & Chase' year=- -> 1 results   ==> no match
+    559489   Farmer & Chase                                Farmer & Chase                 1997
+
+==============================================================================
+ml-1667  The Next Step (1995)  alternative titles: none
+
+search 'The Next Step' year=1995 -> 0 results   ==> no match
+
+search 'The Next Step' year=- -> 15 results   ==> no match
+    291634   The Next Step                                 The Next Step                  1997
+    1075010  The Red Shoes: Next Step                      The Red Shoes: Next Step       2023
+    390788   The Next Step Live: The Movie                 The Next Step Live: The Movie  2015
+    1283867  The Next Step                                 The Next Step                  2013

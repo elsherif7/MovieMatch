@@ -1,0 +1,13 @@
+# Your own English names for titles MovieLens only lists in the original language. Tab separated:  ml-id<TAB>name<TAB>another name
+# The usual rule still applies: TMDB's title must equal one of these and the year must be within 1 year.
+ml-1586	Hard Boiled	# Lashou shentan
+ml-1591	Fallen Angels	# Duoluo tianshi
+ml-1536	Vive L'Amour	# Aiqing wansui
+ml-1535	L'Enfer	# Enfer, L'
+ml-1678	Mother and Son	# Mat' i syn
+ml-1630	The Silences of the Palace	# The Silence of the Palace
+ml-1634	Under the Domim Tree	# Etz Hadomim Tafus
+ml-861	Nosferatu in Venice	# Nosferatu a Venezia
+ml-599	Supercop 2	Project S	# Police Story 4: Project S
+ml-851	2 or 3 Things I Know About Her	# Two or Three Things I Know About Her
+ml-912	U.S. Marshals	# U.S. Marshalls (spelling)
