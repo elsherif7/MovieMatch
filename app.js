@@ -304,7 +304,7 @@
     // Use getBoundingClientRect so padding, scrolling and layout shifts don't throw the position off
     var nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
     if (!ar.width) { navPillAt = null; return; }
-    var w = ar.width, x = ar.left - nr.left;
+    var w = ar.width - 12, x = ar.left - nr.left + 6;
     if (!instant && navPillAt) {
       // Snap pill to its last known position first (no transition), then let CSS transition it to the new spot
       p.style.transition = "none";

@@ -163,7 +163,7 @@ h1, h2, h3, p { margin: 0; }
 .arrow { display: none; }
 
 .t10 .scroller { gap: 0; padding-bottom: 10px; padding-left: var(--gutter); scroll-padding-left: var(--gutter); }
-.t10-card:first-child .num { padding-left: 6px; }
+.t10-card:first-child .num { padding-left: 20px; }
 .t10-card { flex: 0 0 auto !important; flex-direction: row !important; align-items: flex-end !important; width: clamp(130px, 38vw, 240px) !important; gap: 0; }
 .t10-card .num {
   flex: none;
