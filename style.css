@@ -686,19 +686,18 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 .sp-done .tray .cta { flex: 1; max-width: 360px; height: 48px; font-size: 15px; border-radius: 14px; padding: 0 18px; }
 .sp-body { padding-bottom: 100px; }
 
-/* nav always at the top on all screen sizes — identical look to Home/How it works tabs */
+/* nav always at the top — 100% identical to Home/How it works tabs */
 @media (min-width: 1px) {
   :root { --dnav: 48px; --nav-h: 0px; }
-  .bnav { top: var(--hdr); bottom: auto; height: var(--dnav); justify-content: flex-start; gap: 6px; padding: 6px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
-  /* match ab-tab exactly */
-  .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 7px; padding: 10px 18px; height: auto; font-size: 14px; font-weight: 700; border-radius: 999px; color: var(--muted); background: transparent; border: 1px solid var(--line); transition: color .15s; }
+  .bnav { top: var(--hdr); bottom: auto; height: auto; justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
+  /* copy ab-tab exactly */
+  .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 0; padding: 10px 20px; height: auto; font-size: 15px; font-weight: 600; border-radius: 999px; color: rgba(241,240,247,.72); background: none; border: 0; transition: color .25s; z-index: 1; }
   .nb svg { display: none; }
-  /* selected: white pill, dark text — identical to ab-tab[aria-selected="true"] */
-  .nb[aria-selected="true"] { background: var(--text); color: var(--ink); border-color: var(--text); box-shadow: none; }
+  .nb[aria-selected="true"] { background: none; color: #fff; border: 0; box-shadow: none; }
   .nb[aria-selected="true"]::before { display: none; }
-  /* hide the JS-animated glass pill — using CSS background directly like about tabs */
-  .nb-pill { display: none; }
-  .nb-badge { position: static; margin-left: 4px; color: var(--gold); }
+  /* pill same size as ab-pill */
+  .nb-pill { display: block; top: 10px; bottom: 10px; border-radius: 999px; }
+  .nb-badge { position: static; margin-left: 6px; }
   #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
   .stickbar { top: calc(var(--hdr) + var(--dnav)); }
   .bar { bottom: 0; }
