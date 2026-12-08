@@ -289,12 +289,13 @@
     if (profileOn) cur = "home";   // profile overlay sits on top; home stays highlighted
     function b(key, label, ic, badge) {
       return '<button class="nb" role="tab" type="button" data-nav="' + esc(key) + '" aria-selected="' + (cur === key) + '">' + NAV_IC[ic] +
-        (badge ? '<i class="nb-badge">' + badge + "</i>" : "") + "<span>" + esc(label) + "</span></button>";
+        "<span>" + esc(label) + "</span>" + (badge ? '<i class="nb-badge">' + badge + "</i>" : "") + "</button>";
     }
     var nav = $("bnav");
     nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' +
       b("home", "Home", "foryou") +
-      b("mine", "For You", "recs", sel.length || "");
+      b("mine", "For You", "recs", sel.length || "") +
+      (sel.length || hid.size ? '<button class="nb-reset" type="button" data-reset="1" aria-label="Start over">' + svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/>') + "<span>Start over</span></button>" : "");
     navPillAt = null;
     placeNavPill(true);
   }
@@ -344,6 +345,7 @@
     var wasP = profileOn;
     if (profileOn) { profileOn = false; applyVis(); }
     if (key === "home") {
+      pickY = 0;                                    // the Home tab always opens at the top, not where you were before
       window.scrollTo({ top: 0, behavior: "instant" });
       if (view === "results") { toPick(); renderNav(); return; }
       cat = ""; shown = PAGE; renderPick(); renderNav(); watch();
@@ -352,6 +354,7 @@
     if (key === "mine") {
       window.scrollTo({ top: 0, behavior: "instant" });
       if (view !== "results") {
+        if (sel.length >= MIN && pickSig() !== recSig) { go(); return; }     // you changed picks or stars: recommend again
         tab = "foryou"; tabShown = TABPAGE;
         renderResults();
         showView("results");
@@ -585,7 +588,12 @@
   }
 
   /* ---------- recommendations ---------- */
+  var recSig = "";                              // what the current recommendations were computed from
+  function pickSig() {
+    return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",");
+  }
   function compute() {
+    var sigNow = pickSig();
     var liked = sel.map(function (k) { return byId.get(k).id; });
     var dis = Array.from(hid).map(function (k) { return byId.get(k).id; });
     var ratings = {};
@@ -601,6 +609,7 @@
         recs.push(o); recMap.set(k, o);
       });
       if (!recs.length) throw new Error("No recommendations");
+      recSig = sigNow;
     });
   }
   function go() {
@@ -975,13 +984,14 @@
   }
   function restart() {
     sel = []; hid = new Set(); rate = {}; persist(); pickY = 0; cat = ""; shown = PAGE; just = "";
+    recs = []; recMap = new Map(); recSig = "";
     if (view === "pick") { showView("pick"); renderPick(); window.scrollTo(0, 0); }
     else { toPick(); renderPick(); window.scrollTo(0, 0); }
   }
   function onAction(e) {
     var inf = e.target.closest(".info");
     if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
-    var t = e.target.closest("[data-act],[data-rate],[data-trailer],[data-hero-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
+    var t = e.target.closest("[data-act],[data-reset],[data-rate],[data-trailer],[data-hero-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
     if (t.dataset.heroTrailer) {
       var hk = t.dataset.heroTrailer, hm = byId.get(hk); if (hm && hm.trailer) openSheet(hk); playTrailer(hk);
@@ -1016,6 +1026,8 @@
       openSheet(t.dataset.open);
     } else if (t.dataset.unlike) {
       act("unlike", t.dataset.unlike);
+    } else if (t.dataset.reset) {
+      if (window.confirm("Start over? This clears all your picks and star ratings.")) restart();
     } else if (t.dataset.rate) {
       openRate(t.dataset.rate);
     } else if (t.dataset.act) {

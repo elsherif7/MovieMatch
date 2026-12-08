@@ -881,3 +881,20 @@ body.sheet-open { overflow: hidden; }
 .bnav { height: auto; align-items: center; }
 .nb { min-height: 0; min-width: 0; height: auto; padding: 10px 20px; font-size: 15px; font-weight: 600; line-height: 1.45; }
 .nb-pill { top: 10px; bottom: 10px; }
+
+/* intro page: keep the three posters clear of the Home / How it works bar on phones */
+.ab-hero { padding-top: 48px; }
+.fan { margin-top: 14px; }
+
+/* Top 10: the whole rank number is visible, only its right edge tucks behind the poster (must stay last) */
+.t10-card .num, .t10-card:nth-child(10) .num { width: auto !important; min-width: 0; margin-right: 0; padding: 0 6px 4px 4px; line-height: .8; letter-spacing: 0; }
+.t10-card .poster { width: clamp(100px, 28vw, 140px) !important; }
+@media (min-width: 500px) { .t10-card .poster { width: clamp(124px, 17vw, 170px) !important; } }
+.t10 .scroller { gap: 14px; }
+
+/* picked-count badge sits after the label with a clear gap; Start over button on the right of the tab bar */
+.nb-badge { margin: 0 0 0 8px; }
+.nb-reset { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; line-height: 1.2; min-height: 0; min-width: 0; position: relative; z-index: 1; }
+.nb-reset svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.nb-reset:active { transform: scale(.96); }
+@media (hover: hover) { .nb-reset:hover { color: var(--text); border-color: rgba(255, 255, 255, .3); } }
