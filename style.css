@@ -875,3 +875,9 @@ body.sheet-open { overflow: hidden; }
 .recs-empty h2 { font-size: clamp(20px, 5vw, 26px); font-weight: 800; letter-spacing: -.02em; max-width: 20ch; text-wrap: balance; }
 .recs-empty p { color: var(--muted); font-size: 15px; max-width: 34ch; }
 .recs-empty .btn { margin-top: 6px; min-width: 200px; }
+
+/* Home / For You tabs: exactly the same size, font and highlight as Home / How it works (must stay last) */
+:root { --dnav: 63px; }
+.bnav { height: auto; align-items: center; }
+.nb { min-height: 0; min-width: 0; height: auto; padding: 10px 20px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.nb-pill { top: 10px; bottom: 10px; }

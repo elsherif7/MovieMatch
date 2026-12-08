@@ -139,6 +139,7 @@
     if (pushedR) { pushedR = false; history.back(); }
   }
   window.addEventListener("popstate", function () {
+    if (!sheetOpen && !searchOpen && staleSheetEntries > 0) { staleSheetEntries--; return; }   // a leftover entry from a sheet that was closed directly
     if (sheetOpen) {
       if (!sheetAll && sheetStack.length) {          // go back to the title that was open before
         var prev = sheetStack.pop();
@@ -304,7 +305,7 @@
     // Use getBoundingClientRect so padding, scrolling and layout shifts don't throw the position off
     var nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
     if (!ar.width) { navPillAt = null; return; }
-    var w = ar.width - 12, x = ar.left - nr.left + 6;
+    var w = ar.width, x = ar.left - nr.left;          // same as the About pill: exactly the size of the tab
     if (!instant && navPillAt) {
       // Snap pill to its last known position first (no transition), then let CSS transition it to the new spot
       p.style.transition = "none";
@@ -872,14 +873,30 @@
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
   }
+  // The sheet is closed through the browser history (so the Back button closes it too). But a YouTube player inside the sheet
+  // adds its own history entries, and then history.back() only steps the player back, never fires popstate and the X does nothing.
+  // So: ask the history first, and if the sheet is still open a moment later, close it directly.
+  var staleSheetEntries = 0;
+  function backOrClose(n, then) {
+    var id0 = sheetId, len0 = sheetStack.length;
+    history.go(-n);
+    setTimeout(function () {
+      if (!sheetOpen || sheetId !== id0 || sheetStack.length !== len0) return;   // popstate already handled it
+      staleSheetEntries += n; sheetPushed = false;
+      if (then) then(); else hideSheet();
+    }, 350);
+  }
   function closeSheet() {                      // the X button: one step back (previous title, or close)
     if (!sheetOpen) return;
-    if (sheetStack.length) { history.back(); return; }
-    if (sheetPushed) { sheetPushed = false; history.back(); } else hideSheet();
+    if (sheetStack.length) {
+      backOrClose(1, function () { var prev = sheetStack.pop(); openSheet(prev.id, true); $("sheet-scroll").scrollTop = prev.y; });
+      return;
+    }
+    if (sheetPushed) { sheetPushed = false; backOrClose(1); } else hideSheet();
   }
   function closeSheetAll() {                   // tap outside, swipe down, or after liking: close everything
     if (!sheetOpen) return;
-    if (sheetStack.length) { sheetAll = true; var n = sheetStack.length + 1; sheetPushed = false; history.go(-n); return; }
+    if (sheetStack.length) { sheetAll = true; var n = sheetStack.length + 1; sheetPushed = false; backOrClose(n, function () { sheetStack = []; hideSheet(); }); return; }
     closeSheet();
   }
 
