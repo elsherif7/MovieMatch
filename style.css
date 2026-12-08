@@ -680,20 +680,23 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 .sp-done .tray .cta { flex: 1; max-width: 360px; height: 48px; font-size: 15px; border-radius: 14px; padding: 0 18px; }
 .sp-body { padding-bottom: 100px; }
 
-/* laptop / desktop: pick tray adjustments, nav stays at the bottom */
+/* desktop: nav moves to the top, below the header */
 @media (min-width: 800px) {
-  :root { --dnav: 0px; --nav-h: 62px; }
-  .nb { flex: none; max-width: none; flex-direction: row; gap: 8px; padding: 0 32px; font-size: 15px; font-weight: 600; border-radius: 999px; }
-  .nb svg { display: block; width: 22px; height: 22px; }
+  :root { --dnav: 52px; --nav-h: 0px; }
+  .bnav { top: var(--hdr); bottom: auto; height: var(--dnav); justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
+  .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 8px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
+  .nb svg { display: none; }
   .nb[aria-selected="true"]::before { display: none; }
   .nb-pill { top: 6px; bottom: 6px; border-radius: 999px; }
-  .nb-badge { position: static; margin-left: 2px; }
-  #view-pick, #view-results, #view-profile { margin-top: 0; }
-  .stickbar { top: var(--hdr); }
-  .bar { bottom: calc(var(--nav-h) + var(--safe-b)); }
-  .pick-end { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
-  #view-pick { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
-  html.snap { scroll-padding-bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
+  .nb-badge { position: static; margin-left: 4px; }
+  #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
+  .stickbar { top: calc(var(--hdr) + var(--dnav)); }
+  .bar { bottom: 0; }
+  .tray { padding-bottom: calc(8px + var(--safe-b)); }
+  .pick-end { padding-bottom: 100px; }
+  #view-pick { padding-bottom: 100px; }
+  body.is-pick .toast { bottom: 80px; }
+  html.snap { scroll-padding-bottom: 90px; }
 }
 @media (min-width: 900px) {
   .bar .tray, .sp-done .tray { justify-content: space-between; padding: 10px var(--gutter) calc(10px + var(--safe-b)); gap: 16px; }
