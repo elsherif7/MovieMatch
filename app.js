@@ -337,28 +337,26 @@
   function onNav(key) {
     var from = navCur();
     if (key !== from) quickNav(key);
-    requestAnimationFrame(function () {
-      setTimeout(function () { doNav(key); }, 0);
-    });
+    doNav(key);
   }
   function doNav(key) {
     var wasP = profileOn;
     if (profileOn) { profileOn = false; applyVis(); }
     if (key === "home") {
+      window.scrollTo({ top: 0, behavior: "instant" });
       if (view === "results") { toPick(); renderNav(); return; }
-      cat = ""; shown = PAGE; renderPick(); renderNav(); watch(); window.scrollTo(0, 0);
+      cat = ""; shown = PAGE; renderPick(); renderNav(); watch();
       return;
     }
     if (key === "mine") {
+      window.scrollTo({ top: 0, behavior: "instant" });
       if (view !== "results") {
-        // Switch to results view — show empty state if not enough picks
         tab = "foryou"; tabShown = TABPAGE;
         renderResults();
         showView("results");
-        window.scrollTo(0, 0);
         return;
       }
-      tab = "foryou"; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0); return;
+      tab = "foryou"; tabShown = TABPAGE; renderResults(); return;
     }
   }
 
@@ -849,6 +847,7 @@
       document.body.style.overflow = "hidden";
       document.documentElement.style.overscrollBehavior = "none";
       document.body.classList.add("sheet-open");
+      document.documentElement.classList.add("sheet-open");
       history.pushState({ v: "s" }, ""); sheetPushed = true; sheetStack = [];
       $("sheet-close").focus({ preventScroll: true });
     }
@@ -868,7 +867,7 @@
     var tf = document.querySelector("#sheet-scroll .tr-frame");
     if (tf) { tf.src = "about:blank"; tf.remove(); }          // removing the player stops the video and its sound
     $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open");
-    if (!searchOpen) { document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = ""; document.body.classList.remove("sheet-open"); }
+    if (!searchOpen) { document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = ""; document.body.classList.remove("sheet-open"); document.documentElement.classList.remove("sheet-open"); }
     clearTimeout(hideT);
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
