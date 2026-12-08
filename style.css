@@ -120,7 +120,7 @@ h1, h2, h3, p { margin: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- hero ---------- */
-.hero { position: relative; width: 100%; aspect-ratio: 3 / 4; min-height: 470px; max-height: 84vh; overflow: hidden; background: var(--panel); }
+.hero { position: relative; width: 100%; aspect-ratio: 3 / 4; min-height: 360px; max-height: 84vh; max-height: 84dvh; overflow: hidden; background: var(--panel); }
 .hero-bg { display: none; }
 .hero-poster.poster { position: absolute; inset: 0; border-radius: 0; aspect-ratio: auto; animation: none; }
 .hero-poster img { object-position: center 18%; }
@@ -162,10 +162,34 @@ h1, h2, h3, p { margin: 0; }
 .badge-new { left: 6px; top: 6px; background: var(--gold); color: var(--gold-ink); }
 .arrow { display: none; }
 
-.t10 .scroller { gap: 6px; }
-.t10 .rcard { flex: 0 0 auto; flex-direction: row; align-items: flex-end; width: clamp(172px, 52vw, 262px); }
-.t10 .num { flex: none; font-size: clamp(88px, 25vw, 132px); font-weight: 800; line-height: .78; letter-spacing: -.07em; color: transparent; -webkit-text-stroke: 2px var(--gold); margin-right: -6px; position: relative; z-index: 0; padding-bottom: 4px; }
-.t10 .poster { width: 56%; flex: none; position: relative; z-index: 1; }
+.t10 .scroller { gap: 0; padding-bottom: 10px; }
+.t10-card { flex: 0 0 auto !important; flex-direction: row !important; align-items: flex-end !important; width: clamp(130px, 38vw, 240px) !important; gap: 0; }
+.t10-card .num {
+  flex: none;
+  font-size: clamp(72px, 20vw, 148px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.06em;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--gold);
+  paint-order: stroke fill;
+  position: relative;
+  z-index: 0;
+  margin-right: -14px;
+  padding-bottom: 6px;
+  min-width: .55em;
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+  text-shadow: 4px 4px 18px rgba(0,0,0,.7);
+}
+.t10-card .poster { flex: none; width: 60% !important; position: relative; z-index: 1; border-radius: var(--radius); box-shadow: -6px 6px 24px rgba(0,0,0,.55); }
+.t10-card .rtitle { display: none; }
+.t10-card:nth-child(1) .num, .t10-card:nth-child(2) .num, .t10-card:nth-child(3) .num { -webkit-text-stroke-width: 4px; }
+@media (min-width: 500px) {
+  .t10-card { width: clamp(160px, 42vw, 240px) !important; }
+  .t10-card .num { font-size: clamp(96px, 26vw, 148px); }
+}
 
 .picks .scroller { gap: 12px; padding-top: 8px; }
 .pick-chip { position: relative; flex: 0 0 72px; }
@@ -183,7 +207,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- detail sheet ---------- */
 .sheet-bg { position: fixed; inset: 0; z-index: 70; background: rgba(5, 6, 14, .74); opacity: 0; transition: opacity .22s; }
 .sheet-bg.open { opacity: 1; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; margin: 0 auto; max-width: 640px; height: min(92vh, 920px); display: flex; flex-direction: column; background: var(--panel); border-radius: 22px 22px 0 0; overflow: hidden; transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; margin: 0 auto; max-width: 640px; height: min(92vh, 920px); height: min(92dvh, 920px); display: flex; flex-direction: column; background: var(--panel); border-radius: 22px 22px 0 0; overflow: hidden; transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
 .sheet.open { transform: none; }
 .sheet-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .sheet-close { position: absolute; top: 12px; right: 12px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(12, 13, 26, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; }
@@ -214,7 +238,7 @@ body.is-pick .toast { bottom: calc(96px + var(--safe-b)); }
   .intro { font-size: 38px; max-width: 20ch; }
 }
 @media (min-width: 800px) {
-  .hero { aspect-ratio: auto; height: min(78vh, 720px); min-height: 520px; max-height: none; }
+  .hero { aspect-ratio: auto; height: min(78vh, 720px); height: min(78dvh, 720px); min-height: 520px; max-height: none; }
   .hero-bg { display: block; position: absolute; inset: 0; background: var(--ink); }
   .hero-bd { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; opacity: 0; transition: opacity .5s; }
   .hero-bd.in { opacity: 1; }
@@ -225,7 +249,7 @@ body.is-pick .toast { bottom: calc(96px + var(--safe-b)); }
   .hero-copy { max-width: 640px; bottom: 56px; padding-bottom: 0; }
   .hero h1 { font-size: 52px; }
   .hero .ov { font-size: 16px; -webkit-line-clamp: 4; }
-  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(780px, 92vw); max-width: none; height: min(88vh, 860px); border-radius: 18px; opacity: 0; transform: translate(-50%, -46%) scale(.98); transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .22s; }
+  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(780px, 92vw); max-width: none; height: min(88vh, 860px); height: min(88dvh, 860px); border-radius: 18px; opacity: 0; transform: translate(-50%, -46%) scale(.98); transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .22s; }
   .sheet.open { opacity: 1; transform: translate(-50%, -50%); }
 }
 @media (min-width: 900px) {
@@ -620,7 +644,7 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 .sp-body { padding-bottom: 100px; }
 
 /* laptop / desktop: sections move to a top tab bar, pick tray stays alone at the bottom */
-@media all {
+@media (min-width: 800px) {
   :root { --dnav: 56px; --nav-h: 0px; }
   .bnav { top: var(--hdr); bottom: auto; left: 0; right: 0; justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); height: var(--dnav); border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); z-index: 45; }
   .nb { flex: none; max-width: none; flex-direction: row; gap: 8px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
@@ -649,7 +673,7 @@ html.snap { scroll-snap-type: y proximity; }
 .top.solid, .tabs, .cats, .stickbar, .ab-tabs, .bnav { background-color: rgba(12, 13, 26, .98); }
 .row { animation-duration: .3s; animation-delay: calc(min(var(--i, 0), 3) * 40ms); }
 main.from-r .row, main.from-l .row { animation: none; }
-.brow, .row { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.brow, .row { contain: layout style; }
 .scroller { contain: layout paint; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .card img, .rcard img { transform: translateZ(0); }
 @keyframes slide-r { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
@@ -675,14 +699,6 @@ html.snap #pick-intro, html.snap #browse .row, html.snap .pick-end { scroll-snap
 body.is-pick .top, body.is-results .top { background: rgba(12, 13, 26, .98); box-shadow: none; }
 body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
 
-/* Top 10: normal-size posters, gold rank badge, match score and title */
-.t10 .scroller { gap: 10px; }
-.t10 .rcard { flex: 0 0 clamp(124px, 36vw, 190px); flex-direction: column; align-items: stretch; width: auto; }
-.t10 .poster { width: 100%; z-index: auto; }
-.t10 .num { position: absolute; left: 0; top: 0; z-index: 3; min-width: 34px; height: 34px; padding: 0 9px 0 8px; display: grid; place-items: center; border-radius: 0 0 14px 0; background: var(--gold); color: var(--gold-ink); font-size: 20px; font-weight: 800; line-height: 1; letter-spacing: -.02em; -webkit-text-stroke: 0; margin: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
-.t10 .rcard:nth-child(-n+3) .num { min-width: 40px; height: 40px; font-size: 24px; }
-.t10 .row-head h2 { font-size: 1.25em; }
-
 /* ---- star rating ---- */
 #rate { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 6, 14, .74); opacity: 0; transition: opacity .2s; }
 #rate.show { opacity: 1; }
@@ -707,3 +723,107 @@ body.is-pick .top, body.is-results .top { background-color: #0c0d1a; }
 .check.rated { width: auto; min-width: 26px; padding: 0 7px; border-radius: 13px; font-size: 13px; font-weight: 800; }
 .pick-rate { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 10px; background: rgba(12, 13, 26, .82); color: var(--gold); font-size: 12px; font-weight: 800; pointer-events: none; }
 .pick-chip { position: relative; }
+
+/* ============================================================
+   RESPONSIVE FIXES — phone / tablet / desktop
+   ============================================================ */
+
+/* Phone baseline: bottom nav stays at the bottom, --nav-h drives
+   all clearance so nothing hides behind the nav or pick tray.      */
+@media (max-width: 799px) {
+  :root { --nav-h: 62px; }
+
+  /* Bottom nav: icons + labels, centred, full width */
+  .bnav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto;
+          justify-content: space-around; padding: 6px 4px calc(6px + var(--safe-b));
+          border-top: 1px solid rgba(255,255,255,.07); border-bottom: 0; z-index: 55; }
+  .nb { flex: 1; max-width: 100px; flex-direction: column; gap: 3px;
+        padding: 8px 2px 5px; font-size: 11px; border-radius: 0; }
+  .nb svg { display: block; width: 24px; height: 24px; }
+  .nb-pill { top: 4px; bottom: calc(4px + var(--safe-b)); border-radius: 18px; }
+
+  /* Content must clear the nav + tray on the pick screen */
+  #view-pick, #view-results, #view-profile { margin-top: 0; }
+  .stickbar { top: var(--hdr); }
+
+  /* Pick tray sits just above the bottom nav */
+  .bar { bottom: calc(var(--nav-h) + var(--safe-b)); z-index: 54; }
+  .pick-end { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
+  #view-pick { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
+  body.is-pick .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
+  body.is-results .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 20px); }
+
+  /* Results page: enough room below last row for the nav */
+  #tab-body { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 20px); }
+
+  /* Profile: same bottom clearance */
+  #view-profile { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 40px); }
+
+  /* Hero on small phones: allow it to be shorter */
+  .hero { min-height: 320px; }
+  .hero h1 { font-size: 28px; }
+
+  /* Hero actions: stack buttons on very small screens */
+  .hero-actions { gap: 8px; }
+  .hero-actions .btn { font-size: 14px; padding: 12px 14px; }
+
+  /* Sheet: full-height with safe area respect */
+  .sheet { max-width: 100%; border-radius: 20px 20px 0 0; height: min(93vh, 93dvh, 920px); }
+
+  /* Rows: tighter vertical spacing */
+  .row { margin-top: 18px; }
+  .row-head h2 { font-size: 16px; }
+
+  /* Tab grid: 3 columns on phones */
+  .tab-grid { grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+
+  /* Pick grid: 3 columns */
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  /* About page hero fan: smaller */
+  .fan { height: 190px; }
+
+  /* "Made by" card: tighter on phones */
+  .mb-card { padding: 16px 14px; gap: 12px; }
+  .mb-logo { width: 56px; }
+  .mb-info h3 { font-size: 18px; }
+
+  /* Ticket steps: single column */
+  .tickets { grid-template-columns: 1fr; }
+}
+
+/* Very small phones (< 360px): further scale down */
+@media (max-width: 359px) {
+  :root { --gutter: 12px; }
+  .hero h1 { font-size: 24px; }
+  .hero-actions .btn { font-size: 13px; padding: 10px 12px; }
+  .nb { font-size: 10px; }
+  .nb svg { width: 22px; height: 22px; }
+}
+
+/* Tablet (600–799px): slightly larger grid */
+@media (min-width: 600px) and (max-width: 799px) {
+  .tab-grid { grid-template-columns: repeat(4, 1fr); }
+  .grid { grid-template-columns: repeat(4, 1fr); }
+  .fan { height: 240px; }
+}
+
+/* Large desktop (≥ 1100px): top nav gets more breathing room */
+@media (min-width: 1100px) {
+  .nb { padding: 0 28px; font-size: 16px; }
+  .hero h1 { font-size: 60px; }
+}
+
+/* iOS Safari: prevent elastic overscroll on the page behind the sheet */
+body.sheet-open { overflow: hidden; position: fixed; width: 100%; }
+
+/* Touch: make tap targets at least 44px tall/wide (WCAG 2.5.5) */
+.nb, .icon-btn, .btn, .cta, .slot, .arrow, .srow-add, .pick-x, .sheet-close, .tr-play {
+  min-height: 44px; min-width: 44px;
+}
+.nb { min-height: 56px; }  /* bottom nav tabs need extra room */
+.pick-x { min-height: 36px; min-width: 36px; }  /* small but already has extra ::after padding */
+
+/* Prevent text from being too small to read on any screen */
+.rtitle { font-size: max(11px, 12.5px); }
+.meta { font-size: max(12px, 14px); }

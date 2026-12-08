@@ -659,8 +659,15 @@
     var m = r.m, badges = "";
     if (!o.num && m.isNew) badges += '<span class="badge-new">New</span>';
     if (r.match) badges += '<span class="badge-match">' + r.match + "%</span>";
+    if (o.num) {
+      // Netflix-style: giant number to the left, poster overlaps it from the right
+      return '<button class="rcard t10-card" type="button" data-open="' + esc(r.id) + '" aria-label="' + esc(m.title) + '">' +
+        '<span class="num" aria-hidden="true">' + o.num + "</span>" +
+        art(m, "", badges) +
+        '<span class="rtitle">' + esc(m.title) + "</span></button>";
+    }
     return '<button class="rcard" type="button" data-open="' + esc(r.id) + '" aria-label="' + esc(m.title) + '">' +
-      art(m, "", badges + (o.num ? '<span class="num" aria-hidden="true">' + o.num + "</span>" : "")) + '<span class="rtitle">' + esc(m.title) + "</span></button>";
+      art(m, "", badges) + '<span class="rtitle">' + esc(m.title) + "</span></button>";
   }
   function rowHtml(title, list, o) {
     o = o || {};
@@ -825,6 +832,7 @@
       $("sheet-bg").classList.add("open"); $("sheet").classList.add("open");
       document.body.style.overflow = "hidden";
       document.documentElement.style.overscrollBehavior = "none";
+      document.body.classList.add("sheet-open");
       history.pushState({ v: "s" }, ""); sheetPushed = true; sheetStack = [];
       $("sheet-close").focus({ preventScroll: true });
     }
@@ -844,7 +852,7 @@
     var tf = document.querySelector("#sheet-scroll .tr-frame");
     if (tf) { tf.src = "about:blank"; tf.remove(); }          // removing the player stops the video and its sound
     $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open");
-    if (!searchOpen) { document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = ""; }
+    if (!searchOpen) { document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = ""; document.body.classList.remove("sheet-open"); }
     clearTimeout(hideT);
     hideT = setTimeout(function () { if (!sheetOpen) { $("sheet-bg").hidden = true; $("sheet").hidden = true; } }, 320);
     if (sheetFrom && sheetFrom.focus && document.contains(sheetFrom)) { try { sheetFrom.focus({ preventScroll: true }); } catch (e) {} }
