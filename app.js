@@ -49,7 +49,8 @@
     Series: svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>'),
     Animation: svg('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01"/>'),
     pickmore: svg('<path d="M12 5v14M5 12h14"/>'),
-    profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')
+    profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+    recs: svg('<path d="M12 2l2.9 6.1L22 9.3l-5 4.9 1.2 6.8L12 17.8l-6.2 3.2 1.2-6.8L2 9.3l7.1-1.2z"/>')
   };
   var LOAD_MSGS = ["Reading your taste", "Searching thousands of titles", "Looking for new releases", "Ranking your matches"];
 
@@ -284,17 +285,18 @@
     if (view !== "pick" && view !== "results") return;
     var cs = categories();
     if (view === "results") cs = cs.filter(function (c) { return recs.some(function (r) { return catOf(r.m) === c; }); });
-    var res = view === "results";    // results screen: Home = the pick page, Profile = your results, Your taste = the old taste page
-    var cur = profileOn ? (res ? "taste" : "profile") : view === "pick" ? (cat || "home") : (tab === "foryou" ? "mine" : tab);
+    var res = view === "results";
+    var cur = profileOn ? "profile" : view === "pick" ? (cat || "home") : (tab === "foryou" ? "mine" : tab);
     function b(key, label, ic, badge) {
       return '<button class="nb" role="tab" type="button" data-nav="' + esc(key) + '" aria-selected="' + (cur === key) + '">' + NAV_IC[ic] +
         (badge ? '<i class="nb-badge">' + badge + "</i>" : "") + "<span>" + esc(label) + "</span></button>";
     }
     var h = b("home", "Home", "foryou");
-    if (res) h += b("mine", "Profile", "profile");
     if (cs.length > 1) cs.forEach(function (c) { h += b(c, CAT_LABEL[c], c); });
+    h += b("profile", "Profile", "profile", sel.length || "");
+    if (recs.length > 0) h += b("mine", "Recommendations", "recs");
     var nav = $("bnav");
-    nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' + h + (res ? b("taste", "Your taste", "profile", sel.length || "") : b("profile", "Profile", "profile", sel.length || ""));
+    nav.innerHTML = '<i class="nb-pill" aria-hidden="true"></i>' + h;
     placeNavPill(false);
   }
   var navPillAt = null;
@@ -335,9 +337,19 @@
     });
   }
   function doNav(key) {
-    if (key === "profile" || key === "taste") { if (!profileOn) showProfile(true); else window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (key === "profile") { if (!profileOn) showProfile(true); else window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var wasP = profileOn;
     if (profileOn) { profileOn = false; applyVis(); }
+    if (key === "mine") {                              // Recommendations tab: always go to results view
+      if (view !== "results") {
+        tab = "foryou"; tabShown = TABPAGE;
+        renderResults();
+        showView("results");
+        window.scrollTo(0, 0);
+        return;
+      }
+      tab = "foryou"; tabShown = TABPAGE; renderResults(); window.scrollTo(0, 0); return;
+    }
     if (view === "pick") {
       var next = key === "home" ? "" : key;
       if (!wasP && next === cat) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
