@@ -620,13 +620,13 @@ body.is-pick .toast { bottom: calc(var(--nav-h) + 76px + var(--safe-b)); }
 .ab-tab[aria-selected="true"] { background: none; color: #fff; }
 .ab-pill, .nb-pill { position: absolute; left: 0; pointer-events: none; border-radius: 999px; background: linear-gradient(160deg, rgba(255, 197, 61, .22), rgba(255, 255, 255, .09) 55%); border: 1px solid rgba(255, 197, 61, .26); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); transition: transform .28s cubic-bezier(.3, .9, .3, 1), width .28s cubic-bezier(.3, .9, .3, 1); will-change: transform, width; }
 .ab-pill { top: 10px; bottom: 10px; z-index: 0; }
-.nb-pill { top: 3px; bottom: 3px; border-radius: 18px; z-index: 0; }
+.nb-pill { top: 10px; bottom: 10px; border-radius: 999px; z-index: 0; }
 .nb { z-index: 1; }
 .nb[aria-selected="true"]::before { display: none; }
 .nb[aria-selected="true"] { color: #fff; }
 .nb[aria-selected="true"] svg { stroke: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .ab-pill, .nb-pill { transition: none; } }
-.nb-pill { bottom: 3px; }
+.nb-pill { bottom: 10px; }
 
 /* results: edit picks */
 .pick-add { flex: 0 0 72px; aspect-ratio: 2 / 3; border: 1.5px dashed rgba(255, 255, 255, .3); border-radius: 8px; background: transparent; color: var(--text); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 0; }
@@ -688,14 +688,14 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 
 /* nav always at the top — 100% identical to Home/How it works tabs */
 @media (min-width: 1px) {
-  :root { --dnav: 48px; --nav-h: 0px; }
-  .bnav { top: var(--hdr); bottom: auto; height: auto; justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
+  :root { --dnav: 57px; --nav-h: 0px; }
+  .bnav { top: var(--hdr); bottom: auto; height: auto; justify-content: flex-start; gap: 4px; padding: 10px var(--gutter); border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); z-index: 45; }
   /* copy ab-tab exactly */
   .nb { flex: none; max-width: none; min-width: 0; flex-direction: row; gap: 0; padding: 10px 20px; height: auto; font-size: 15px; font-weight: 600; border-radius: 999px; color: rgba(241,240,247,.72); background: none; border: 0; transition: color .25s; z-index: 1; }
   .nb svg { display: none; }
   .nb[aria-selected="true"] { background: none; color: #fff; border: 0; box-shadow: none; }
   .nb[aria-selected="true"]::before { display: none; }
-  /* pill same size as ab-pill */
+  /* pill identical to ab-pill */
   .nb-pill { display: block; top: 10px; bottom: 10px; border-radius: 999px; }
   .nb-badge { position: static; margin-left: 6px; }
   #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
