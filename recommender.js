@@ -1,7 +1,9 @@
 /*
  * Recommender adapter. The UI only ever calls:
  *
- *     Recommender.recommend(likedIds, { k, disliked }) -> Promise<[{ id, score, match, becauseId }]>
+ *     Recommender.recommend(likedIds, { k, disliked, ratings }) -> Promise<[{ id, score, match, becauseId }]>
+ *
+ *  `ratings` is { id: 1..5 } for the picks (the same 1-5 scale as MovieLens). A pick without a rating counts as a plain like.
  *
  * so any model can sit behind it. Two modes (set in config.js):
  *
@@ -11,7 +13,7 @@
  *           Either way a movie with zero ratings can be scored, because only its
  *           content is needed (this is the "new release" case).
  *
- *  "api"    POST { liked: [ids], disliked: [ids], k } to CFG.apiUrl and expect
+ *  "api"    POST { liked: [ids], disliked: [ids], ratings: { id: 1..5 }, k } to CFG.apiUrl and expect
  *           { recommendations: [{ id, score, because_id }] } (sorted best first).
  */
 (function () {
@@ -92,6 +94,9 @@
     return list;
   }
 
+  var RW = { 1: -1, 2: -0.5, 3: 0.3, 4: 0.8, 5: 1.3 };       // how strongly each star rating pulls the taste profile (1-2 push away)
+  function weightOf(opts, id) { var r = opts && opts.ratings && opts.ratings[id]; return r && RW[r] != null ? RW[r] : 1; }
+
   function local(likedIds, opts) {
     if (!ready) init(window.MOVIES_DATA || []);
     var liked = likedIds.map(key).filter(function (id) { return vecs.has(id); });
@@ -99,7 +104,9 @@
     var disliked = ((opts && opts.disliked) || []).map(key).filter(function (id) { return vecs.has(id); });
     var likedSet = new Set(liked.concat(disliked));      // never recommend what they already picked or hid
     var profile = dense ? new Float32Array(vecs.get(liked[0]).length) : new Map();
-    liked.forEach(function (id) { addTo(profile, vecs.get(id)); });
+    liked.forEach(function (id) { addTo(profile, vecs.get(id), weightOf(opts, id)); });
+    var pos = liked.filter(function (id) { return weightOf(opts, id) > 0; });
+    if (!pos.length) pos = liked;
     disliked.forEach(function (id) { addTo(profile, vecs.get(id), -0.5); });   // "Not for me" pushes results away
     if (dense) profile = normDense(profile); else normSparse(profile);
 
@@ -107,8 +114,8 @@
     movies.forEach(function (m) {
       var id = key(m.id);
       if (likedSet.has(id)) return;
-      var v = vecs.get(id), best = -1, because = liked[0];
-      liked.forEach(function (lid) {
+      var v = vecs.get(id), best = -1, because = pos[0];
+      pos.forEach(function (lid) {
         var s = sim(vecs.get(lid), v);
         if (s > best) { best = s; because = lid; }
       });
@@ -122,7 +129,7 @@
     return fetch(CFG.apiUrl || "/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ liked: likedIds, disliked: (opts && opts.disliked) || [], k: (opts && opts.k) || 50 })
+      body: JSON.stringify({ liked: likedIds, disliked: (opts && opts.disliked) || [], ratings: (opts && opts.ratings) || {}, k: (opts && opts.k) || 50 })
     }).then(function (r) {
       if (!r.ok) throw new Error("Recommender API returned " + r.status);
       return r.json();

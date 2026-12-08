@@ -265,8 +265,10 @@ Run once on your computer (free TMDB key in `.env`, `pip install requests`), aft
 
 For each title it searches TMDB by title and release year, then saves the overview, rating, studios, poster (`images/ml-<id>.jpg`),
 banner (`images/backdrops/ml-<id>.jpg`) and YouTube trailer id, exactly the fields the site already used. A match is accepted only when the title
-equals the MovieLens title (ignoring case, accents, punctuation and a leading article, and also trying MovieLens' alternative titles when
-`data/ml-100k/u.item` is present) **and** the release year is within 1 year. The closest year wins, so remakes get the right film. Anything
+equals the MovieLens title (ignoring case, accents, punctuation, spaces and a leading article; "Blvd" = "Boulevard", "II" = "2"; also trying MovieLens'
+alternative titles from `data/ml_alt_titles.tsv`) **and** the release year is within 1 year. If nothing matches, a looser rule applies, but only for the
+*same* year ("The Professional" = "Léon: The Professional", "Stephen King's The Langoliers" = "The Langoliers"). Re-running only retries titles that
+have no match yet, so it is cheap to run again after an update. The closest year wins, so remakes get the right film. Anything
 not matched is left empty, never guessed. Read `data/enrich_report.txt` afterwards: it lists unmatched titles, matches that were not exact, and
 missing posters. Fix any title by adding `ml-123 = 456` (MovieLens id = TMDB movie id) to `data/tmdb_overrides.txt` and running the script again
 (`ml-123 = 0` leaves a title without TMDB data on purpose). Size: about 35 MB of posters and 100-200 MB of banners; `--backdrop-size w300` or
@@ -284,3 +286,17 @@ It looks up one YouTube video id per title on TMDB and saves it in `data/catalog
 show no button. The clip length is set in `config.js`: `trailerStart` (second to start at, default 8) and `trailerSeconds` (default 20).
 The player needs the internet and a web address (GitHub Pages is fine). Opening `index.html` straight from a folder (file://) can make
 YouTube refuse to play, so use the GitHub Pages link or `npm start`.
+
+### Posters TMDB does not have
+
+After `enrich_movielens.py`, a few obscure titles have no TMDB poster. `python tools/wiki_posters.py` fills them from the
+English Wikipedia article's lead image (use `--dry-run` first). It only accepts an article whose title matches the film and
+whose text mentions the year, and lists every pick with its link in `data/wiki_posters_report.txt` so you can check it.
+Wikipedia posters are fair-use promotional images: fine locally, check the rules before publishing the site.
+
+### Star ratings
+
+Tapping a title opens a 1-5 star popup; picking a star puts the title in your picks with that rating (tap it again to change
+the rating or remove it). `Recommender.recommend(likedIds, { k, disliked, ratings })` receives `ratings` as `{ "ml-50": 5, ... }`
+on the same 1-5 scale as MovieLens, so a trained model can use the stars directly. The built-in local recommender weights
+5 stars strongly, 3 lightly and pushes away from 1-2 stars. In API mode the same `ratings` object is sent in the POST body.

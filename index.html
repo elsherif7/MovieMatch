@@ -122,10 +122,22 @@
     <div id="sheet-scroll" class="sheet-scroll"></div>
   </div>
 
+  <!-- Star rating -->
+  <div id="rate" class="rate" role="dialog" aria-modal="true" aria-label="Rate this title" hidden>
+    <div class="rate-card">
+      <button class="rate-x" type="button" data-rate-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div id="rate-box"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
   <script src="data/movies.js"></script>
+  <script>
+    // Titles without a poster are not shown anywhere (they stay in data/catalog.db, so MovieLens ids never change).
+    window.MOVIES_DATA = (window.MOVIES_DATA || []).filter(function (m) { return m.poster; });
+  </script>
   <script src="recommender.js"></script>
   <script src="app.js"></script>
 </body>
