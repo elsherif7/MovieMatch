@@ -162,50 +162,70 @@ h1, h2, h3, p { margin: 0; }
 .badge-new { left: 6px; top: 6px; background: var(--gold); color: var(--gold-ink); }
 .arrow { display: none; }
 
-.t10 .scroller { gap: 0; padding-bottom: 10px; padding-left: var(--gutter); scroll-padding-left: var(--gutter); overflow: visible; }
-.t10-card:first-child { margin-left: 0; }
+.t10 .row-wrap { overflow: hidden; }
+.t10 .scroller {
+  gap: 4px;
+  padding-bottom: 10px;
+  padding-left: var(--gutter);
+  scroll-padding-left: var(--gutter);
+  overflow-x: auto;
+  overflow-y: visible;
+  /* allow numbers to visually overflow upward without clipping */
+  -webkit-overflow-scrolling: touch;
+}
 
-/* Number sits absolutely to the LEFT of the poster, card has left padding to make room */
 .t10-card {
   flex: 0 0 auto !important;
+  display: flex !important;
   flex-direction: row !important;
   align-items: flex-end !important;
-  position: relative !important;
   overflow: visible !important;
-  width: clamp(110px, 32vw, 200px) !important;
-  padding-left: clamp(42px, 11vw, 68px) !important;
+  /* total visual width = num-width + poster-width - overlap */
+  width: auto !important;
   gap: 0;
+  padding: 0 !important;
+  scroll-snap-align: start;
 }
 .t10-card .num {
-  position: absolute !important;
-  left: 0 !important;
-  bottom: 0 !important;
-  width: clamp(50px, 13vw, 80px);
-  font-size: clamp(80px, 22vw, 130px);
+  flex: none;
+  /* wide enough to fit any single digit without wrapping */
+  width: clamp(44px, 11.5vw, 72px);
+  font-size: clamp(76px, 20vw, 120px);
   font-weight: 900;
-  line-height: 1;
-  letter-spacing: -.04em;
+  line-height: 0.9;
+  letter-spacing: -.05em;
   color: transparent;
   -webkit-text-stroke: 3px var(--gold);
   paint-order: stroke fill;
+  position: relative;
   z-index: 0;
-  text-align: left;
-  padding-bottom: 4px;
+  /* pull the poster LEFT to overlap the number's right portion */
+  margin-right: -10px;
+  padding-bottom: 6px;
+  text-align: right;
+  overflow: visible;
   user-select: none;
   -webkit-user-select: none;
-  text-shadow: 4px 4px 18px rgba(0,0,0,.7);
-  margin-right: 0 !important;
-  min-width: unset;
+  text-shadow: 3px 3px 14px rgba(0,0,0,.8);
 }
-.t10-card .poster { width: 100% !important; position: relative; z-index: 1; border-radius: var(--radius); box-shadow: -4px 6px 20px rgba(0,0,0,.55); flex: none; }
+.t10-card .poster {
+  flex: none;
+  width: clamp(80px, 22vw, 140px) !important;
+  position: relative;
+  z-index: 1;
+  border-radius: var(--radius);
+  box-shadow: -4px 6px 20px rgba(0,0,0,.6);
+}
 .t10-card .rtitle { display: none; }
+
+/* top 3 get slightly thicker stroke */
 .t10-card:nth-child(1) .num,
 .t10-card:nth-child(2) .num,
 .t10-card:nth-child(3) .num { -webkit-text-stroke-width: 4px; }
-.t10-card:first-child .num { padding-left: 0; }
+
 @media (min-width: 500px) {
-  .t10-card { width: clamp(130px, 36vw, 210px) !important; padding-left: clamp(50px, 13vw, 76px) !important; }
-  .t10-card .num { font-size: clamp(96px, 26vw, 140px); width: clamp(58px, 15vw, 86px); }
+  .t10-card .num { width: clamp(52px, 13vw, 80px); font-size: clamp(90px, 23vw, 130px); }
+  .t10-card .poster { width: clamp(96px, 26vw, 160px) !important; }
 }
 
 .picks .scroller { gap: 12px; padding-top: 8px; }
@@ -660,23 +680,20 @@ html, body, button, input, textarea, select { font-family: var(--font); }
 .sp-done .tray .cta { flex: 1; max-width: 360px; height: 48px; font-size: 15px; border-radius: 14px; padding: 0 18px; }
 .sp-body { padding-bottom: 100px; }
 
-/* laptop / desktop: sections move to a top tab bar, pick tray stays alone at the bottom */
+/* laptop / desktop: pick tray adjustments, nav stays at the bottom */
 @media (min-width: 800px) {
-  :root { --dnav: 56px; --nav-h: 0px; }
-  .bnav { top: var(--hdr); bottom: auto; left: 0; right: 0; justify-content: flex-start; gap: 4px; padding: 6px var(--gutter); height: var(--dnav); border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); z-index: 45; }
-  .nb { flex: none; max-width: none; flex-direction: row; gap: 8px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
-  .nb svg { display: none; }                            /* text tabs, like Home / How it works */
+  :root { --dnav: 0px; --nav-h: 62px; }
+  .nb { flex: none; max-width: none; flex-direction: row; gap: 8px; padding: 0 32px; font-size: 15px; font-weight: 600; border-radius: 999px; }
+  .nb svg { display: block; width: 22px; height: 22px; }
   .nb[aria-selected="true"]::before { display: none; }
   .nb-pill { top: 6px; bottom: 6px; border-radius: 999px; }
   .nb-badge { position: static; margin-left: 2px; }
-  #view-pick, #view-results, #view-profile { margin-top: var(--dnav); }
-  .stickbar { top: calc(var(--hdr) + var(--dnav)); }
-  .bar { bottom: 0; }
-  .tray { padding-bottom: calc(8px + var(--safe-b)); }
-  .pick-end { padding-bottom: 110px; }
-  body.is-pick .toast { bottom: 90px; }
-  html.snap { scroll-padding-bottom: 96px; scroll-padding-top: calc(var(--hdr) + var(--dnav) + 60px); }
-  #view-pick { padding-bottom: 110px; }
+  #view-pick, #view-results, #view-profile { margin-top: 0; }
+  .stickbar { top: var(--hdr); }
+  .bar { bottom: calc(var(--nav-h) + var(--safe-b)); }
+  .pick-end { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
+  #view-pick { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
+  html.snap { scroll-padding-bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
 }
 @media (min-width: 900px) {
   .bar .tray, .sp-done .tray { justify-content: space-between; padding: 10px var(--gutter) calc(10px + var(--safe-b)); gap: 16px; }
