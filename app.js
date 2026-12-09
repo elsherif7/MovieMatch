@@ -228,10 +228,6 @@
       '<div class="cold"><div class="cold-card"><span class="cold-tag">New</span><b>0 ratings</b><i>Invisible to rating-based systems</i></div>' +
       '<div class="cold-arrow">' + IC.arrow + '</div>' +
       '<div class="cold-card on"><span class="cold-tag">MovieMatch</span><b>Still found</b><i>Matched by what it is about</i></div></div></div>' +
-      '<div class="wrap ab-sec"><h2 class="ab-h2">Two ways of knowing what you like</h2>' +
-      '<div class="two"><article class="two-c"><h3>Similar viewers</h3><p>People who loved the same titles as you tend to love the same next ones. This is collaborative filtering, and it uses ratings.</p></article>' +
-      '<article class="two-c"><h3>Similar stories</h3><p>Genres, themes, cast and plot words make a fingerprint for every title. This is content-based filtering, and it works on day one.</p></article></div>' +
-      '<p class="ab-p">A hybrid recommender blends both, so popular favourites and new releases can sit in the same list.</p></div>' +
       '<div class="wrap">' + madeBy() + "</div>";
   }
   var STEPS = [
