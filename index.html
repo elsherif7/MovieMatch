@@ -44,6 +44,16 @@
       <div id="about-body"></div>
     </section>
 
+    <!-- 0b. Getting to know you: name, gender, age, favourite types -->
+    <section id="view-onb" hidden>
+      <div class="onb" id="onb-body"></div>
+    </section>
+
+    <!-- 0c. Swipe deck -->
+    <section id="view-swipe" hidden>
+      <div class="swp" id="swipe-body"></div>
+    </section>
+
     <!-- 1. Pick -->
     <section id="view-pick">
       <div class="wrap">
@@ -135,7 +145,7 @@
     <div class="dlg-card">
       <div class="dlg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/></svg></div>
       <h2 id="dlg-t">Start over?</h2>
-      <p id="dlg-d">This clears all your picks and star ratings, and you pick your movies again from the start.</p>
+      <p id="dlg-d">This clears your profile, picks and star ratings, and takes you back to the beginning.</p>
       <div class="dlg-act">
         <button class="btn btn-glass" type="button" data-dlg="no">Cancel</button>
         <button class="btn btn-primary" type="button" data-dlg="yes">Start over</button>
@@ -157,6 +167,7 @@
     window.MOVIES_DATA = (window.MOVIES_DATA || []).filter(function (m) { return m.poster; });
   </script>
   <script src="recommender.js"></script>
+  <script src="persona.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
