@@ -971,6 +971,21 @@
     setTimeout(function () { if (!d.classList.contains("show")) d.hidden = true; }, 200);
     if (dlgFrom && dlgFrom.focus && document.contains(dlgFrom)) { try { dlgFrom.focus({ preventScroll: true }); } catch (e) {} }
   }
+  // Start over with a visible "restart": the screen covers, everything resets behind it, then it uncovers a fresh Home
+  var fxBusy = false;
+  function startOverFx() {
+    if (fxBusy) return;
+    fxBusy = true;
+    clearTimeout(autoGoT);
+    var f = $("rfx");
+    f.hidden = false;
+    requestAnimationFrame(function () { f.classList.add("show"); });
+    setTimeout(function () { restart(); window.scrollTo(0, 0); }, 500);          // reset while the screen is covered
+    setTimeout(function () {
+      f.classList.remove("show");
+      setTimeout(function () { f.hidden = true; fxBusy = false; toast("Fresh start. Pick your movies again."); }, 300);
+    }, 1250);
+  }
   function removeRated() {
     var k = rateFor;
     closeRate();
@@ -1100,7 +1115,7 @@
     });
     $("dlg").addEventListener("click", function (e) {
       var a = e.target.closest("[data-dlg]");
-      if (a && a.dataset.dlg === "yes") { closeDlg(); restart(); toast("Started over. Pick your movies again."); }
+      if (a && a.dataset.dlg === "yes") { closeDlg(); startOverFx(); }
       else if (a || e.target.id === "dlg") closeDlg();
     });
     $("go").addEventListener("click", go);

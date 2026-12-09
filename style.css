@@ -910,3 +910,13 @@ body.sheet-open { overflow: hidden; }
 .dlg-card p { margin: 0 0 20px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .dlg-act { display: flex; gap: 10px; }
 .dlg-act .btn { flex: 1; justify-content: center; }
+
+/* "Starting over" animation */
+.rfx { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; background: var(--bg, #0a0b14); opacity: 0; transition: opacity .3s; }
+.rfx.show { opacity: 1; }
+.rfx-in { text-align: center; transform: scale(.94); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.rfx.show .rfx-in { transform: none; }
+.rfx-ring { width: 54px; height: 54px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .12); border-top-color: var(--gold); animation: rfx-spin .8s linear infinite; }
+.rfx p { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+@keyframes rfx-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rfx-ring { animation-duration: 2s; } }
