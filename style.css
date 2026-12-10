@@ -1114,3 +1114,12 @@ body.sheet-open { overflow: hidden; }
 .nudge-d i.on { background: var(--gold); }
 .nudge .btn { flex: none; padding: 13px 18px; font-size: 15px; }
 @media (max-width: 520px) { .nudge .btn { width: 100%; } }
+
+/* Continue button stays on screen above the phone keyboard */
+.onb { padding-bottom: calc(110px + var(--kb, 0px)); }
+.onb-next, #view-onb .onb-chips ~ .onb-next { position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 40px), 480px); margin: 0; bottom: calc(var(--kb, 0px) + 16px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 0 0 10px var(--ink), 0 -14px 24px 10px var(--ink); }
+
+/* locked model buttons + soft match label */
+.mdl-b.locked { opacity: .5; }
+.mdl-b .ic { width: 14px; height: 14px; margin: -2px 5px -2px 0; vertical-align: middle; }
+.match.soft { color: var(--muted); font-weight: 600; }

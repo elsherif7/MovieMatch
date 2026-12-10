@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var CFG = window.APP_CONFIG || {};
-  var MIN = CFG.minPicks || 3, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
+  var MIN = CFG.minPicks || 5, SW = 3, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
   // Not shown on the Home page rows; in "See all" lists they come last.
   var LAST = { "Star Wars": 1, "The Empire Strikes Back": 1, "Return of the Jedi": 1, "Pulp Fiction": 1, "Casablanca": 1, "The Graduate": 1,
     "Tin Cup": 1, "Sabrina": 1, "Psycho": 1, "Gone with the Wind": 1 };
@@ -248,7 +248,7 @@
   }
   function aboutHome() {
     return '<div class="ab-hero"><div class="fan" aria-hidden="true">' + posterFan() + "</div>" +
-      '<h1 class="ab-h1">Tell us three.<br>We find the rest.</h1>' +
+      '<h1 class="ab-h1">Tell us five.<br>We find the rest.</h1>' +
       '<p class="ab-lead">Rate a few movies you love. MovieMatch finds more like them, including brand-new titles that nobody has rated yet.</p>' +
       '<div class="ab-cta"><button class="btn btn-primary" type="button" data-ab-go="pick">Start rating ' + IC.arrow + '</button>' +
       '<button class="btn btn-ghost" type="button" data-ab="how">How it works</button></div></div>' +
@@ -260,7 +260,7 @@
       '<div class="wrap">' + madeBy() + "</div>";
   }
   var STEPS = [
-    ["Pick", "Tap three or more movies, series or animation you enjoy. Search by title, genre or studio if you want something specific.", "chips"],
+    ["Pick", "Rate five or more movies you enjoy. Search by title, genre or studio if you want something specific.", "chips"],
     ["Describe", "Each pick becomes a fingerprint: its genres, the words in its story, its era and how well it was received.", "print"],
     ["Compare", "Your fingerprints are compared with every title in the catalogue, new releases included. Nothing needs ratings to be found.", "bars"],
     ["Rank", "The closest matches rise to the top. Titles you hide push similar ones down.", "rank"],
@@ -274,7 +274,7 @@
     return '<div class="v-loop"><i></i></div>';
   }
   function aboutHow() {
-    var h = '<div class="wrap ab-sec ab-first"><h1 class="ab-h1 sm">How it works</h1><p class="ab-lead">From three taps to a list made for you, in five steps.</p><ol class="tickets">';
+    var h = '<div class="wrap ab-sec ab-first"><h1 class="ab-h1 sm">How it works</h1><p class="ab-lead">From five ratings to a list made for you, in five steps.</p><ol class="tickets">';
     STEPS.forEach(function (s, i) {
       h += '<li class="ticket" style="--d:' + (i * 90) + 'ms"><div class="t-num">' + (i + 1) + '</div><div class="t-body"><h3>' + s[0] + "</h3><p>" + s[1] + '</p></div><div class="t-viz">' + stepViz(s[2]) + "</div></li>";
     });
@@ -788,12 +788,12 @@
     if (deckI >= deck.length) { deck = deck.concat(buildDeck(16)); }
     if (deckI >= deck.length) { finishSwipe(false); return; }
     var dots = "";
-    for (var i = 0; i < MIN; i++) dots += "<i" + (i < swN ? ' class="on"' : "") + "></i>";
+    for (var i = 0; i < SW; i++) dots += "<i" + (i < swN ? ' class="on"' : "") + "></i>";
     var cards = "";
     for (var p = Math.min(2, deck.length - deckI - 1); p >= 0; p--) cards += swCardHtml(deck[deckI + p], p);
     $("swipe-body").innerHTML =
       '<div class="sw-head"><h1>' + (swN ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
-      '<p>Swipe right if you love it, left if you do not. Just ' + MIN + ' movies.</p><div class="sw-dots" aria-label="' + swN + " of " + MIN + ' done">' + dots + "</div></div>" +
+      '<p>Swipe right if you love it, left if you do not. Just ' + SW + ' movies.</p><div class="sw-dots" aria-label="' + swN + " of " + SW + ' done">' + dots + "</div></div>" +
       '<div class="sw-stack" id="sw-stack">' + cards + "</div>" +
       '<div class="sw-hint' + (swN ? "" : " first") + '"><button class="l" type="button" data-sw="nope">' + IC.x + '<div><b>Swipe left</b><i>Not for me</i></div></button><button class="r" type="button" data-sw="love">' + IC.check + '<div><b>Swipe right</b><i>Love it</i></div></button></div>';
     if (!swN) { var c0 = document.querySelector("#sw-stack .sw-card.pos0"); if (c0) c0.classList.add("nudge"); }    // the first card wiggles once to show it can be swiped
@@ -808,7 +808,7 @@
       var k = String(m.id);
       if (kind === "love") loved.push(k); else if (kind === "nope") nope.push(k); else unk.push(k);
       deckI++; swN++; swBusy = false; saveProf();
-      if (swN >= MIN) { finishSwipe(false); return; }
+      if (swN >= SW) { finishSwipe(false); return; }
       if (view === "swipe") renderSwipe();
     }, 260);
   }
@@ -856,9 +856,12 @@
   /* ---------- recommendations ---------- */
   var recSig = "";                              // what the current recommendations were computed from
   // For You and Profile open as soon as the swipe step is done (even if every swipe was "no"); more ratings then sharpen both
+  var UNLOCK = MIN;                                          // ratings needed before match % and the other models are trustworthy
+  function cold() { return sel.length < UNLOCK; }
+  function effModel() { return cold() ? (MODELS[0] ? MODELS[0].id : "content") : model; }
   function canRec() { return sel.length >= MIN || !!(prof && (loved.length + nope.length) > 0); }
   function pickSig() {
-    return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",") + "|" + loved.join(",") + "|" + nope.join(",") + "|" + model;
+    return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",") + "|" + loved.join(",") + "|" + nope.join(",") + "|" + effModel();
   }
   function compute() {
     var sigNow = pickSig();
@@ -877,14 +880,14 @@
     sel.forEach(function (k) { if (rate[k]) ratings[byId.get(k).id] = rate[k]; });
     lk.forEach(function (k) { ratings[byId.get(k).id] = 4; });
     seeded.forEach(function (k) { ratings[byId.get(k).id] = 3; });
-    return Recommender.recommend(liked, { k: 5000, disliked: dis, ratings: ratings, model: model }).then(function (list) {
+    return Recommender.recommend(liked, { k: 5000, disliked: dis, ratings: ratings, model: effModel() }).then(function (list) {
       var seen = new Set();
       recs = []; recMap = new Map();
       (list || []).forEach(function (r) {
         var k = String(r.id), m = byId.get(k);
         if (!m || seen.has(k) || sel.indexOf(k) >= 0 || hid.has(k) || loved.indexOf(k) >= 0 || nope.indexOf(k) >= 0) return;
         seen.add(k);
-        var o = { m: m, id: k, match: r.match, because: r.becauseId != null ? String(r.becauseId) : null };
+        var o = { m: m, id: k, match: cold() ? -1 : r.match, because: r.becauseId != null ? String(r.becauseId) : null };
         recs.push(o); recMap.set(k, o);
       });
       if (!recs.length) throw new Error("No recommendations");
@@ -922,7 +925,7 @@
 
   /* ---------- results ---------- */
   function metaHtml(m, match) {
-    return (match ? '<span class="match">' + match + "% match</span>" : "") +
+    return (match === -1 ? '<span class="match soft">Based on your types</span>' : match ? '<span class="match">' + match + "% match</span>" : "") +
       (m.year ? "<span>" + esc(m.year) + "</span>" : "") +
       "<span>" + esc(CAT_ONE[catOf(m)] || "Title") + "</span>" +
       (m.rating ? '<span class="rate">&#9733; ' + Number(m.rating).toFixed(1) + "</span>" : "");
@@ -949,7 +952,7 @@
     o = o || {};
     var m = r.m, badges = "";
     if (!o.num && m.isNew) badges += '<span class="badge-new">New</span>';
-    if (r.match) badges += '<span class="badge-match">' + r.match + "%</span>";
+    if (r.match > 0) badges += '<span class="badge-match">' + r.match + "%</span>";
     if (o.num) {
       // Netflix-style: giant number to the left, poster overlaps it from the right
       return '<button class="rcard t10-card" type="button" data-open="' + esc(r.id) + '" aria-label="' + esc(m.title) + '">' +
@@ -1053,7 +1056,7 @@
     }, 5500);
     ambientFor(0);
   }
-  var NUDGE_AT = 5;
+  var NUDGE_AT = MIN, IC_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
   function rateNudge() {                                  // gentle push to rate more: the more you rate, the better For You and Profile get
     var n = sel.length; if (n >= NUDGE_AT) return "";
     var dots = ""; for (var i = 0; i < NUDGE_AT; i++) dots += "<i" + (i < n ? ' class="on"' : "") + "></i>";
@@ -1064,15 +1067,19 @@
   }
   function modelBar() {
     if (MODELS.length < 2) return "";
-    var cur = MODELS.filter(function (m) { return m.id === model; })[0] || MODELS[0];
+    var lock = cold(), cur = MODELS.filter(function (m) { return m.id === effModel(); })[0] || MODELS[0];
     return '<section class="mdl wrap" aria-label="Recommendation model"><div class="mdl-top"><span class="mdl-t">Model</span>' +
-      '<div class="mdl-tabs" role="tablist">' + MODELS.map(function (m) {
-        return '<button class="mdl-b" type="button" role="tab" data-model="' + esc(m.id) + '" aria-selected="' + (m.id === cur.id) + '">' + esc(m.label) + "</button>";
+      '<div class="mdl-tabs" role="tablist">' + MODELS.map(function (m, i) {
+        var locked = lock && i > 0;
+        return '<button class="mdl-b' + (locked ? " locked" : "") + '" type="button" role="tab" data-model="' + esc(m.id) + '" aria-selected="' + (m.id === cur.id) + '"' + (locked ? ' aria-disabled="true"' : "") + ">" + (locked ? IC_LOCK : "") + esc(m.label) + "</button>";
       }).join("") + '</div></div><p class="mdl-d"><b>' + esc(cur.name) + ".</b> " + esc(cur.about) + "</p>" +
-      (CFG.mode === "api" ? "" : '<p class="mdl-n">Preview: until your trained models are connected, each button shows a stand-in so you can see the results change.</p>') + "</section>";
+      (lock ? '<p class="mdl-n">Rate ' + (UNLOCK - sel.length) + " more movie" + (UNLOCK - sel.length === 1 ? "" : "s") + " to unlock the other models. With so few ratings they have too little to work with.</p>"
+        : CFG.mode === "api" ? "" : '<p class="mdl-n">Preview: until your trained models are connected, each button shows a stand-in so you can see the results change.</p>') + "</section>";
   }
   function chooseModel(id) {
-    if (id === model || modelBusy || goBusy) return;
+    var idx = MODELS.findIndex(function (m) { return m.id === id; });
+    if (cold() && idx > 0) { toast("Rate " + (UNLOCK - sel.length) + " more movie" + (UNLOCK - sel.length === 1 ? "" : "s") + " to unlock this model"); return; }
+    if (id === effModel() || modelBusy || goBusy) return;
     model = id; modelBusy = true; persist();
     var rb = $("results-body"); rb.classList.add("busy");
     var y = window.scrollY, t0 = Date.now();
@@ -1317,7 +1324,7 @@
       if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) renderSearchDone(); }
       else refresh().then(function () { if (profileOn) renderProfile(); });
     }
-    var last = !had && view === "pick" && sel.length === MIN;       // the last of the 3 picks: go to the results
+    var last = !had && view === "pick" && sel.length === MIN;       // the last of the picks: go to the results
     toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 rated"));
     if (last) {
       if (searchOpen) closeSearch();
@@ -1499,6 +1506,15 @@
     $("view-onb").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); onbNext(); } });
     $("view-swipe").addEventListener("click", onSwipeClick);
     initDrag();
+    // phone keyboard: keep the Continue button above it (visualViewport shrinks when the keyboard opens)
+    function kb() {
+      var v = window.visualViewport, k = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
+      document.documentElement.style.setProperty("--kb", k + "px");
+    }
+    if (window.visualViewport) { window.visualViewport.addEventListener("resize", kb); window.visualViewport.addEventListener("scroll", kb); }
+    $("view-onb").addEventListener("focusin", function (e) {
+      if (e.target.matches("input")) setTimeout(function () { try { e.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 300);
+    });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);
     $("btn-search").addEventListener("click", function () { openSearch("", true); });

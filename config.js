@@ -1,7 +1,7 @@
 // Site settings. Change mode to "api" once your trained model is behind a server.
 window.APP_CONFIG = {
   brand: "MovieMatch",
-  minPicks: 3,          // how many movies a person must pick
+  minPicks: 5,          // how many movies a person must rate (also unlocks the other models)
   mode: "local",        // "local" = recommend in the browser | "api" = call your Python model
   apiUrl: "/api/recommend",
   // The three models shown as buttons on the For You page. `id` is sent to the API as "model".
