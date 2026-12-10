@@ -1511,11 +1511,18 @@
     function kb() {
       var v = window.visualViewport, k = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
       document.documentElement.style.setProperty("--kb", k + "px");
+      keepAbove();
+    }
+    function keepAbove() {                                          // after the keyboard opens/resizes: field + Continue button sit clear above it
+      var ae = document.activeElement, nb = $("onb-body").querySelector(".onb-next");
+      if (view === "onb" && ae && ae.matches && ae.matches("#onb-body input") && nb) { var vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight, over = nb.getBoundingClientRect().bottom - (vh - 36);    // keep 36px clear under the button
+        if (Math.abs(over) > 2) window.scrollBy({ top: over, behavior: "smooth" });
+      }
     }
     if (window.visualViewport) { window.visualViewport.addEventListener("resize", kb); window.visualViewport.addEventListener("scroll", kb); }
     // on focus: bring the field and the Continue button both above the keyboard
     $("view-onb").addEventListener("focusin", function (e) {
-      if (e.target.matches("input")) setTimeout(function () { try { var nb = $("onb-body").querySelector(".onb-next"); (nb || e.target).scrollIntoView({ block: "end", behavior: "smooth" }); } catch (x) {} }, 300);
+      if (e.target.matches("input")) setTimeout(keepAbove, 300); setTimeout(keepAbove, 700);
     });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);

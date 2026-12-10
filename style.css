@@ -1129,3 +1129,11 @@ body.sheet-open { overflow: hidden; }
 .onb-next, #view-onb .onb-chips ~ .onb-next { position: sticky; left: auto; transform: none; width: 100%; margin: 28px 0 0; bottom: calc(var(--kb, 0px) + 16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 0 8px var(--ink); }
 /* steps with a text field: the button stays right under the field, in the page (no sticky, so it can never cover the field) */
 #onb-body[data-step="0"] .onb-next, #onb-body[data-step="2"] .onb-next { position: static; box-shadow: none; }
+
+/* age / name steps: field a bit higher, and a clear gap between the Continue button and the keyboard */
+.onb-next { scroll-margin-bottom: 40px; }
+#onb-body[data-step="0"] .onb-next, #onb-body[data-step="2"] .onb-next { margin-bottom: 40px; }
+#onb-body[data-step="0"] .onb-top, #onb-body[data-step="2"] .onb-top { margin-bottom: 8px; }
+#onb-body[data-step="0"] .onb-s, #onb-body[data-step="2"] .onb-s { margin-bottom: 14px; }
+.onb { padding-top: calc(var(--hdr) + 6px); }
+.onb { padding-bottom: calc(80px + var(--kb, 0px)); }
