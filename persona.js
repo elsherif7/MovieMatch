@@ -49,7 +49,7 @@
     var sc = {}, k, n = 0, genre = {};
     Object.keys(TRAITS).forEach(function (t) { sc[t] = 0; });
     (picks || []).forEach(function (p) {
-      var w = (p.stars || 4) / 5, gs = p.genres || [];
+      var w = (0.1 + ((p.stars || 4) - 1) * 0.225) * (p.w || 1), gs = p.genres || [];      // 5 stars pull hard, 3 a bit, 1 almost nothing
       if (!gs.length) return;
       n++;
       gs.forEach(function (g) {

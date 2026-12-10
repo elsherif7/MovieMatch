@@ -968,10 +968,10 @@
       '</div><button class="arrow next" type="button" aria-label="Scroll right">' + IC.next + "</button></div></section>";
   }
   function picksHtml() {
-    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your ratings</h2><button class="see edit-picks" type="button" data-pf="edit">' + svg('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/>') + ' Edit picks</button></div><div class="scroller">' + sel.map(function (k) {
+    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your ratings</h2><button class="see edit-picks" type="button" data-pf="edit">' + svg('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/>') + ' Edit ratings</button></div><div class="scroller">' + sel.map(function (k) {
       var m = byId.get(k);
       return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
-        '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
+        '</button>' + (rate[k] ? '<span class="pick-rate" aria-label="Your rating: ' + rate[k] + ' stars">' + rate[k] + "\u2605</span>" : "") + '<button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
     }).join("") + '<button class="pick-add" type="button" data-pf="edit" aria-label="Add more picks">' + IC_PLUS + "<span>Add more</span></button></div></section>";
   }
   function renderTab() {
@@ -1092,6 +1092,23 @@
   }
 
   /* ---------- profile ---------- */
+  var lastPct = {};                                         // personality numbers shown last time, so the chart glides to the new ones
+  function prevTraits(traits) { return traits.map(function (t) { return { label: t.label, pct: lastPct[t.label] || 0 }; }); }
+  function tweenPersona(traits) {
+    var from = {}, to = {}, t0 = null, body = $("profile-body");
+    traits.forEach(function (t) { from[t.label] = lastPct[t.label] || 0; to[t.label] = t.pct; });
+    function frame(ts) {
+      if (t0 == null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / 700), e = 1 - Math.pow(1 - k, 3), cur = traits.map(function (t) { return { label: t.label, pct: Math.round(from[t.label] + (to[t.label] - from[t.label]) * e) }; });
+      var old = body.querySelector(".radar"); if (!old) return;
+      var tmp = document.createElement("div"); tmp.innerHTML = radarSvg(cur);
+      old.querySelector(".rv").setAttribute("points", tmp.querySelector(".rv").getAttribute("points"));
+      cur.forEach(function (c) { var g = body.querySelector('.gbar[data-t="' + c.label + '"]'); if (g) { g.querySelector("i").style.setProperty("--w", c.pct + "%"); g.querySelector("em").textContent = c.pct + "%"; } });
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    traits.forEach(function (t) { lastPct[t.label] = t.pct; });
+  }
   function radarSvg(traits) {
     var ord = ["Adventurous", "Emotional", "Analytical", "Playful", "Edgy"], v = {}, c = 110, R = 78, pts = [], grid = "", lab = "";
     traits.forEach(function (t) { v[t.label] = t.pct; });
@@ -1116,14 +1133,14 @@
         (prof.genres.length ? prof.genres.map(function (g) { return '<span class="pf-type">' + esc(glabel(g)) + "</span>"; }).join("") : '<span class="pf-note">None chosen</span>') + "</div></section>";
     }
     var src = sel.map(function (k) { var m = byId.get(k); return { id: k, genres: m.genres, stars: rate[k], year: m.year, rating: m.rating }; });
-    loved.filter(function (k) { return sel.indexOf(k) < 0; }).forEach(function (k) { var m = byId.get(k); if (m) src.push({ id: k, genres: m.genres, stars: 4, year: m.year, rating: m.rating }); });
-    if (src.length < MIN && prof) prof.genres.forEach(function (g) { src.push({ id: "", genres: [g], stars: 3 }); });   // too few ratings so far: lean on the favourite types
+    loved.filter(function (k) { return sel.indexOf(k) < 0; }).forEach(function (k) { var m = byId.get(k); if (m) src.push({ id: k, genres: m.genres, stars: 4, w: 0.5, year: m.year, rating: m.rating }); });
+    if (src.length < MIN && prof) prof.genres.forEach(function (g) { src.push({ id: "", genres: [g], stars: 3, w: 0.4 }); });   // too few ratings so far: lean on the favourite types
     var P = canRec() && src.length && window.Persona ? Persona.analyze(src) : null;
     if (P) {
       var sg = P.signature && byId.get(P.signature);
       h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card"><div class="pp-glow" aria-hidden="true"></div>' +
         '<span class="pp-tag">' + esc(P.tagline) + '</span><h3>' + esc(P.title) + '</h3><p class="pp-about">' + esc(P.about) + "</p>" +
-        '<div class="pp-chart">' + radarSvg(P.traits) + '<div class="pp-traits">' + P.traits.map(function (t) { return '<div class="gbar"><span>' + esc(t.label) + '</span><i style="--w:' + t.pct + '%"></i><em>' + t.pct + "%</em></div>"; }).join("") + "</div></div>" +
+        '<div class="pp-chart">' + radarSvg(prevTraits(P.traits)) + '<div class="pp-traits">' + P.traits.map(function (t) { return '<div class="gbar" data-t="' + esc(t.label) + '"><span>' + esc(t.label) + '</span><i style="--w:' + (lastPct[t.label] || 0) + '%"></i><em>' + (lastPct[t.label] || 0) + "%</em></div>"; }).join("") + "</div></div>" +
         '<div class="pp-stats">' + P.stats.map(function (x) { return '<div class="pp-stat"><small>' + esc(x.k) + "</small><b>" + esc(x.v) + "</b><span>" + esc(x.d) + "</span></div>"; }).join("") + "</div>" +
         '<div class="pp-char"><b>Your character</b><p>' + esc(P.character) + "</p></div>" +
         '<div class="pp-two"><div class="pp-box"><b>Your strengths</b><ul>' + P.strengths.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>' +
@@ -1159,6 +1176,7 @@
     if (recent.length) h += '<section class="pf-sec"><div class="sp-head"><h2>Recent searches</h2><button class="see" type="button" data-pf="clearrecent">Clear</button></div><div class="wrapchips">' +
       recent.map(function (r) { return chip(r, "data-sq", r); }).join("") + "</div></section>";
     $("profile-body").innerHTML = h;
+    if (P) tweenPersona(P.traits);
   }
 
   /* ---------- detail sheet ---------- */
