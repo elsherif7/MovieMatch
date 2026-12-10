@@ -4,8 +4,7 @@
  *     Recommender.recommend(likedIds, { k, disliked, ratings }) -> Promise<[{ id, score, match, becauseId }]>
  *
  *  `opts.model` is "content" | "itemknn" | "als" (the For You page buttons). In "api" mode it is sent as `model`.
- *  In "local" mode itemknn and als are STAND-INS built from the same content vectors, so the buttons visibly change the
- *  results until your trained models are connected. Replace them with the real models behind the API.
+ *  In "local" mode the trained models run in the browser using data/model_data.js.
  *
  *  `ratings` is { id: 1..5 } for the picks (the same 1-5 scale as MovieLens). A pick without a rating counts as a plain like.
  *
@@ -101,36 +100,97 @@
   var RW = { 1: -1, 2: -0.5, 3: 0.3, 4: 0.8, 5: 1.3 };       // how strongly each star rating pulls the taste profile (1-2 push away)
   function weightOf(opts, id) { var r = opts && opts.ratings && opts.ratings[id]; return r && RW[r] != null ? RW[r] : 1; }
 
-  // ---- stand-ins for the trained models (local mode only) ----
-  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  var FD = 10, factors = new Map(), mById = null;
-  function factorOf(id) {                                   // stand-in "taste factors": genres + era squeezed into 10 numbers by a fixed random mix
-    var f = factors.get(id); if (f) return f;
-    if (!mById) { mById = new Map(); movies.forEach(function (m) { mById.set(key(m.id), m); }); }
-    var m = mById.get(id) || {}; f = new Float32Array(FD);
-    function add(name, w) { for (var d = 0; d < FD; d++) f[d] += w * (hash(name + ":" + d) & 1 ? 1 : -1); }
-    (m.genres || []).forEach(function (g) { add("g" + g, 1); });
-    add("e" + Math.floor((m.year || 1995) / 10), 0.6);
-    factors.set(id, f = normDense(f)); return f;
-  }
-  function popOf(m) { return (m.rating || 6) / 10; }
-  function scoreFor(model, liked, disliked, opts, m, pos) {
-    var id = key(m.id), v = vecs.get(id), best = -1, because = pos[0], sc = 0;
-    if (model === "itemknn") {                              // neighbourhood: sum of squared closeness to each rated movie
-      liked.forEach(function (lid) {
-        var s = sim(vecs.get(lid), v), w = weightOf(opts, lid);
-        if (w > 0 && s > best) { best = s; because = lid; }
-        sc += w * (s > 0 ? s * s : 0);
-      });
-      disliked.forEach(function (did) { var s = sim(vecs.get(did), v); sc -= 0.5 * (s > 0 ? s * s : 0); });
-      sc = sc / Math.max(1, pos.length) + 0.04 * popOf(m);
-    } else {                                                // als stand-in: dot product in a small latent space + movie bias
-      var fu = new Float32Array(FD), f = factorOf(id);
-      liked.forEach(function (lid) { var w = weightOf(opts, lid), g = factorOf(lid); for (var d = 0; d < FD; d++) fu[d] += g[d] * w; var s = dotDense(g, f); if (w > 0 && s > best) { best = s; because = lid; } });
-      disliked.forEach(function (did) { var g = factorOf(did); for (var d = 0; d < FD; d++) fu[d] -= g[d] * 0.5; });
-      sc = dotDense(normDense(fu), f) + 0.08 * popOf(m);
+  // ---- the trained models (numbers come from data/model_data.js, made by export_site.py) ----
+  // A visitor is a new user: nothing is retrained. Their taste is computed from their picks
+  // with what each model learned. Movie "ml-<n>" is row n-1 in the model.
+  var knnSim = null;
+  function rowOf(id) { return parseInt(String(id).slice(3), 10) - 1; }
+
+  function solve(A, b) {                                    // Gaussian elimination, A is small and positive definite
+    var n = b.length, i, j, k, f;
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+      f = A[j][i] / A[i][i];
+      for (k = i; k < n; k++) A[j][k] -= f * A[i][k];
+      b[j] -= f * b[i];
     }
-    return { id: m.id, score: sc, becauseId: because };
+    var x = new Array(n);
+    for (i = n - 1; i >= 0; i--) {
+      f = b[i];
+      for (k = i + 1; k < n; k++) f -= A[i][k] * x[k];
+      x[i] = f / A[i][i];
+    }
+    return x;
+  }
+  function ridge(X, y, penalty) {                           // (X'X + diag(penalty)) w = X'y
+    var n = penalty.length;
+    var A = penalty.map(function (p, i) { var r = new Array(n).fill(0); r[i] = p; return r; });
+    var b = new Array(n).fill(0);
+    X.forEach(function (x, row) {
+      for (var i = 0; i < n; i++) { b[i] += x[i] * y[row]; for (var j = 0; j < n; j++) A[i][j] += x[i] * x[j]; }
+    });
+    return solve(A, b);
+  }
+  function dot(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+  function trained(model, liked, disliked, opts) {
+    var D = window.MODEL_DATA;
+    if (!D) throw new Error("data/model_data.js is missing");
+
+    // the visitor's ratings: stars if given, a plain pick = 5, "Not for me" = 2
+    var rated = liked.map(function (id) { return { id: id, r: (opts.ratings && opts.ratings[id]) || 5 }; })
+      .concat(disliked.filter(function (id) { return liked.indexOf(id) < 0; }).map(function (id) { return { id: id, r: 2 }; }));
+    var pos = rated.filter(function (x) { return x.r >= 3; });
+
+    var genres = [], gset = new Map();
+    movies.forEach(function (m) {
+      gset.set(key(m.id), new Set(m.genres || []));
+      (m.genres || []).forEach(function (g) { if (genres.indexOf(g) < 0) genres.push(g); });
+    });
+    function flags(id) { var s = gset.get(id); return genres.map(function (g) { return s.has(g) ? 1 : 0; }); }
+
+    var score, closeness;
+    if (model === "content") {
+      // ridge regression of the visitor's ratings on genres, same strength as in training
+      var w = ridge(rated.map(function (x) { return flags(x.id); }), rated.map(function (x) { return x.r - D.mu; }),
+        genres.map(function () { return D.cb.reg; }));
+      score = function (id) { return D.mu + dot(w, flags(id)); };
+      closeness = function (a, b) { var x = flags(a), y = flags(b); return dot(x, y) / (Math.sqrt(dot(x, x) * dot(y, y)) || 1); };
+    } else if (model === "itemknn") {
+      if (!knnSim) knnSim = Uint8Array.from(atob(D.knn.sim), function (c) { return c.charCodeAt(0); });
+      closeness = function (a, b) { return knnSim[rowOf(a) * D.knn.n + rowOf(b)] * D.knn.scale; };
+      // ranked by the SUM of similarity x (stars - average): the weighted average used for rating
+      // prediction would give every movie the same score when all picks have the same stars
+      score = function (id) {
+        return rated.reduce(function (s, x) { return s + closeness(id, x.id) * (x.r - D.mu); }, 0);
+      };
+    } else {
+      // fold-in: solve the visitor's bias and taste factors with the movie factors fixed
+      var M = D.mf, nf = M.q[0].length;
+      var p = ridge(rated.map(function (x) { return [1].concat(M.q[rowOf(x.id)]); }),
+        rated.map(function (x) { return x.r - D.mu - M.bi[rowOf(x.id)]; }),
+        [M.biasReg].concat(new Array(nf).fill(M.reg * rated.length)));
+      var bu = p[0], pu = p.slice(1);
+      score = function (id) { var i = rowOf(id); return D.mu + bu + M.bi[i] + dot(pu, M.q[i]); };
+      closeness = function (a, b) {
+        var x = M.q[rowOf(a)], y = M.q[rowOf(b)];
+        return dot(x, y) / (Math.sqrt(dot(x, x) * dot(y, y)) || 1);
+      };
+    }
+
+    // never recommend what was picked or hidden, and show each film once (MovieLens lists a few twice)
+    var byKey = new Map(movies.map(function (m) { return [key(m.id), m]; }));
+    function film(m) { return m.title + "|" + m.year; }
+    var used = new Set(rated.map(function (x) { return film(byKey.get(x.id)); }));
+    var out = movies.map(function (m) { return { m: m, score: score(key(m.id)) }; });
+    out.sort(function (a, b) { return b.score - a.score; });   // ties keep catalog order (most rated first)
+    out = out.filter(function (r) { if (used.has(film(r.m))) return false; used.add(film(r.m)); return true; });
+
+    var low = out.length ? Math.min(0, out[out.length - 1].score) : 0;
+    return withMatch(out.slice(0, opts.k || 50).map(function (r) {
+      var because = null, best = 0;
+      pos.forEach(function (x) { var s = closeness(key(r.m.id), x.id); if (s > best) { best = s; because = x.id; } });
+      return { id: r.m.id, score: r.score - low, becauseId: because };
+    }));
   }
 
   function local(likedIds, opts) {
@@ -141,14 +201,8 @@
     var likedSet = new Set(liked.concat(disliked));      // never recommend what they already picked or hid
     var pos = liked.filter(function (id) { return weightOf(opts, id) > 0; });
     if (!pos.length) pos = liked;
-    var model = (opts && opts.model) || "content", out = [];
-    if (model === "itemknn" || model === "als") {
-      movies.forEach(function (m) { if (!likedSet.has(key(m.id))) out.push(scoreFor(model, liked, disliked, opts, m, pos)); });
-      out.sort(function (a, b) { return b.score - a.score; });
-      var lo = out.length ? out[out.length - 1].score : 0;
-      out.forEach(function (r) { r.score = r.score - Math.min(0, lo); });          // keep scores positive for the match %
-      return withMatch(out.slice(0, (opts && opts.k) || 50));
-    }
+    if (opts && opts.model) return trained(opts.model, liked, disliked, opts);
+    var out = [];   // no model given ("More like this"): match by genres and story
     var profile = dense ? new Float32Array(vecs.get(liked[0]).length) : new Map();
     liked.forEach(function (id) { addTo(profile, vecs.get(id), weightOf(opts, id)); });
     disliked.forEach(function (id) { addTo(profile, vecs.get(id), -0.5); });   // "Not for me" pushes results away

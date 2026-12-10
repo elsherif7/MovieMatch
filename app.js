@@ -1075,7 +1075,7 @@
         return '<button class="mdl-b' + (locked ? " locked" : "") + '" type="button" role="tab" data-model="' + esc(m.id) + '" aria-selected="' + (m.id === cur.id) + '"' + (locked ? ' aria-disabled="true"' : "") + ">" + (locked ? IC_LOCK : "") + esc(m.label) + "</button>";
       }).join("") + '</div></div><p class="mdl-d"><b>' + esc(cur.name) + ".</b> " + esc(cur.about) + "</p>" +
       (lock ? '<p class="mdl-n">Rate ' + (UNLOCK - sel.length) + " more movie" + (UNLOCK - sel.length === 1 ? "" : "s") + " to unlock the other models. With so few ratings they have too little to work with.</p>"
-        : CFG.mode === "api" ? "" : '<p class="mdl-n">Preview: until your trained models are connected, each button shows a stand-in so you can see the results change.</p>') + "</section>";
+        : "") + "</section>";
   }
   function chooseModel(id) {
     var idx = MODELS.findIndex(function (m) { return m.id === id; });

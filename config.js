@@ -6,7 +6,7 @@ window.APP_CONFIG = {
   apiUrl: "/api/recommend",
   // The three models shown as buttons on the For You page. `id` is sent to the API as "model".
   models: [
-    { id: "content", label: "Content-Based", name: "Content-Based Filtering", about: "Finds movies whose genres, era and story are close to the ones you rated." },
+    { id: "content", label: "Content-Based", name: "Content-Based Filtering", about: "Learns which genres you like from your ratings." },
     { id: "itemknn", label: "Item-Based CF", name: "Item-Based Collaborative Filtering (ItemKNN)", about: "Looks at each movie you rated and finds its nearest neighbours." },
     { id: "als", label: "Matrix Factorization", name: "Matrix Factorization (ALS)", about: "Maps you and every movie into hidden taste factors and matches them." }
   ],
