@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var CFG = window.APP_CONFIG || {};
-  var MIN = CFG.minPicks || 5, SW = 3, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
+  var MIN = CFG.minPicks || 5, SW = 5, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
   // Not shown on the Home page rows; in "See all" lists they come last.
   var LAST = { "Star Wars": 1, "The Empire Strikes Back": 1, "Return of the Jedi": 1, "Pulp Fiction": 1, "Casablanca": 1, "The Graduate": 1,
     "Tin Cup": 1, "Sabrina": 1, "Psycho": 1, "Gone with the Wind": 1 };
@@ -707,6 +707,7 @@
     h += '<button class="btn btn-primary onb-next" type="button" data-onb="next"' + (onbValid() ? "" : " disabled") + ">" +
       (onbStep === ONB_N - 1 ? (onbEdit ? "Save" : "Show me movies") : "Continue") + " " + IC.arrow + "</button>";
     $("onb-body").innerHTML = h;
+    $("onb-body").setAttribute("data-step", String(onbStep));
     onbCheck();
     if (onbStep === 0 || onbStep === 2) { var inp = $("onb-body").querySelector("input"); if (inp && window.innerWidth >= 700) inp.focus(); }
   }
@@ -1512,8 +1513,9 @@
       document.documentElement.style.setProperty("--kb", k + "px");
     }
     if (window.visualViewport) { window.visualViewport.addEventListener("resize", kb); window.visualViewport.addEventListener("scroll", kb); }
+    // on focus: bring the field and the Continue button both above the keyboard
     $("view-onb").addEventListener("focusin", function (e) {
-      if (e.target.matches("input")) setTimeout(function () { try { e.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 300);
+      if (e.target.matches("input")) setTimeout(function () { try { var nb = $("onb-body").querySelector(".onb-next"); (nb || e.target).scrollIntoView({ block: "end", behavior: "smooth" }); } catch (x) {} }, 300);
     });
     $("go").addEventListener("click", go);
     $("btn-retry").addEventListener("click", go);

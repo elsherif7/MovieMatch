@@ -1123,3 +1123,9 @@ body.sheet-open { overflow: hidden; }
 .mdl-b.locked { opacity: .5; }
 .mdl-b .ic { width: 14px; height: 14px; margin: -2px 5px -2px 0; vertical-align: middle; }
 .match.soft { color: var(--muted); font-weight: 600; }
+
+/* Continue button: sits in the page right under the field (never on top of it) and sticks to the bottom / above the keyboard only when the page is taller than the screen */
+.onb { padding-bottom: calc(24px + var(--kb, 0px)); }
+.onb-next, #view-onb .onb-chips ~ .onb-next { position: sticky; left: auto; transform: none; width: 100%; margin: 28px 0 0; bottom: calc(var(--kb, 0px) + 16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 0 8px var(--ink); }
+/* steps with a text field: the button stays right under the field, in the page (no sticky, so it can never cover the field) */
+#onb-body[data-step="0"] .onb-next, #onb-body[data-step="2"] .onb-next { position: static; box-shadow: none; }
