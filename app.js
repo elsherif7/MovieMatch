@@ -795,7 +795,7 @@
       '<div class="sw-head"><h1>' + (swN ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
       '<p>Swipe right if you love it, left if you do not. Just ' + MIN + ' movies.</p><div class="sw-dots" aria-label="' + swN + " of " + MIN + ' done">' + dots + "</div></div>" +
       '<div class="sw-stack" id="sw-stack">' + cards + "</div>" +
-      '<div class="sw-hint' + (swN ? "" : " first") + '"><span class="l">' + IC.x + '<div><b>Swipe left</b><i>Not for me</i></div></span><span class="r">' + IC.check + '<div><b>Swipe right</b><i>Love it</i></div></span></div>';
+      '<div class="sw-hint' + (swN ? "" : " first") + '"><button class="l" type="button" data-sw="nope">' + IC.x + '<div><b>Swipe left</b><i>Not for me</i></div></button><button class="r" type="button" data-sw="love">' + IC.check + '<div><b>Swipe right</b><i>Love it</i></div></button></div>';
     if (!swN) { var c0 = document.querySelector("#sw-stack .sw-card.pos0"); if (c0) c0.classList.add("nudge"); }    // the first card wiggles once to show it can be swiped
   }
   function swipeAct(kind) {
@@ -815,7 +815,7 @@
   function finishSwipe(quiet) {
     browseBuilt = false; cat = ""; shown = PAGE; pickY = 0; saveProf();
     showView("pick"); renderPick(); window.scrollTo(0, 0);
-    if (!quiet) toast("Thanks, " + prof.name + ". Home is built for you.");
+    if (!quiet) { toast("Thanks, " + prof.name + ". Here is your For You page."); go(); }       // open For You first; Home is one tap away
   }
   function onSwipeClick(e) {
     var t = e.target.closest("[data-sw]"); if (!t) return;
@@ -1053,6 +1053,15 @@
     }, 5500);
     ambientFor(0);
   }
+  var NUDGE_AT = 5;
+  function rateNudge() {                                  // gentle push to rate more: the more you rate, the better For You and Profile get
+    var n = sel.length; if (n >= NUDGE_AT) return "";
+    var dots = ""; for (var i = 0; i < NUDGE_AT; i++) dots += "<i" + (i < n ? ' class="on"' : "") + "></i>";
+    return '<section class="nudge wrap"><div class="nudge-in"><div class="nudge-t"><b>' + (n ? "Nice start. Rate " + (NUDGE_AT - n) + " more" : "Rate a few movies") + '</b>' +
+      "<span>These are first guesses. Every movie you rate makes For You and your Profile more accurate.</span>" +
+      '<div class="nudge-d" aria-label="' + n + " of " + NUDGE_AT + ' rated">' + dots + "</div></div>" +
+      '<button class="btn btn-primary" type="button" data-nav="home">Rate more movies ' + IC.arrow + "</button></div></section>";
+  }
   function modelBar() {
     if (MODELS.length < 2) return "";
     var cur = MODELS.filter(function (m) { return m.id === model; })[0] || MODELS[0];
@@ -1075,7 +1084,7 @@
   function renderResults() {
     if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
     var showHero = tab === "foryou" && canRec() && recs.length > 0;
-    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + (tab === "foryou" && canRec() ? modelBar() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
+    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + (tab === "foryou" && canRec() ? rateNudge() + modelBar() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
     renderNav();
     renderTab();
     if (showHero) wireCarousel();
