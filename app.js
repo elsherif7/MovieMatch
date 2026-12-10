@@ -14,7 +14,7 @@
     var seen = {};
     DATA = DATA.filter(function (m) { var k = (m.title + "|" + (m.year || "")).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
   })();
-  var byId = new Map();
+  var DATA_ALL = DATA, byId = new Map();
   DATA.forEach(function (m) { byId.set(String(m.id), m); });
 
   var CAT_ORDER = ["Movie", "Series", "Animation"];
@@ -386,7 +386,7 @@
     if (key === "mine") {
       window.scrollTo({ top: 0, behavior: "instant" });
       if (view !== "results") {
-        if (sel.length >= MIN && pickSig() !== recSig) { go(); return; }     // you changed picks or stars: recommend again
+        if (canRec() && pickSig() !== recSig) { go(); return; }     // you changed picks or stars: recommend again
         tab = "foryou"; tabShown = TABPAGE;
         renderResults();
         showView("results");
@@ -421,6 +421,7 @@
   function renderBrowse() {
     if (browseBuilt && $("browse").firstChild) { syncCards(); return; }   // built once, then only shown again
     var used = {}, h = "";
+    var DATA = DATA_ALL.filter(function (m) { return nope.indexOf(String(m.id)) < 0; });      // titles you swiped left on never show on Home
     // each title appears in one row only; "See all" still lists everything in that group
     function take(list, n) {
       var out = [];
@@ -854,6 +855,8 @@
 
   /* ---------- recommendations ---------- */
   var recSig = "";                              // what the current recommendations were computed from
+  // For You and Profile open as soon as the swipe step is done (even if every swipe was "no"); more ratings then sharpen both
+  function canRec() { return sel.length >= MIN || !!(prof && (loved.length + nope.length) > 0); }
   function pickSig() {
     return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",") + "|" + loved.join(",") + "|" + nope.join(",") + "|" + model;
   }
@@ -861,17 +864,25 @@
     var sigNow = pickSig();
     // titles loved or passed on in the swipe step count too (loved = 4 stars, passed = disliked)
     var lk = loved.filter(function (k) { return sel.indexOf(k) < 0; });
-    var liked = sel.concat(lk).map(function (k) { return byId.get(k).id; });
+    var seedIds = sel.concat(lk);
+    var seeded = [];
+    if (!seedIds.length && prof) {                    // nothing loved or rated yet: start from the movies that best fit the profile
+      seeded = DATA.filter(function (m) { return okAge(m) && nope.indexOf(String(m.id)) < 0; }).map(function (m) { return [m, likeScore(m)]; })
+        .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (x) { return String(x[0].id); });
+      seedIds = seeded;
+    }
+    var liked = seedIds.map(function (k) { return byId.get(k).id; });
     var dis = Array.from(hid).concat(nope.filter(function (k) { return sel.indexOf(k) < 0 && !hid.has(k); })).map(function (k) { return byId.get(k).id; });
     var ratings = {};
     sel.forEach(function (k) { if (rate[k]) ratings[byId.get(k).id] = rate[k]; });
     lk.forEach(function (k) { ratings[byId.get(k).id] = 4; });
+    seeded.forEach(function (k) { ratings[byId.get(k).id] = 3; });
     return Recommender.recommend(liked, { k: 5000, disliked: dis, ratings: ratings, model: model }).then(function (list) {
       var seen = new Set();
       recs = []; recMap = new Map();
       (list || []).forEach(function (r) {
         var k = String(r.id), m = byId.get(k);
-        if (!m || seen.has(k) || sel.indexOf(k) >= 0 || hid.has(k) || loved.indexOf(k) >= 0) return;
+        if (!m || seen.has(k) || sel.indexOf(k) >= 0 || hid.has(k) || loved.indexOf(k) >= 0 || nope.indexOf(k) >= 0) return;
         seen.add(k);
         var o = { m: m, id: k, match: r.match, because: r.becauseId != null ? String(r.becauseId) : null };
         recs.push(o); recMap.set(k, o);
@@ -883,7 +894,7 @@
   var autoGoT = 0, goBusy = false;               // goBusy: one recommendation run at a time (fast taps used to start two)
   function go() {
     clearTimeout(autoGoT);
-    if (sel.length < MIN || goBusy) return;
+    if (!canRec() || goBusy) return;
     goBusy = true;
     if (view === "pick") { pickY = window.scrollY; }
     if (!pushedR) { history.pushState({ v: "r" }, ""); pushedR = true; }
@@ -968,7 +979,7 @@
     rowN = 0;
 
     // Not enough picks yet — show a prompt instead of recommendations
-    if (sel.length < MIN) {
+    if (!canRec()) {
       var need = MIN - sel.length;
       b.innerHTML = '<div class="recs-empty">' +
         '<div class="recs-empty-icon">' + NAV_IC.recs + "</div>" +
@@ -982,11 +993,19 @@
 
     if (tab === "foryou") {
       if (recs.length >= 5) html += rowHtml("Top 10 for you", recs.slice(0, 10), { t10: true });
-      html += picksHtml();
+      if (sel.length) html += picksHtml();
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
       if (fresh.length >= 3) html += rowHtml("New releases you might like", fresh);
-      sel.filter(function (k) { return (rate[k] || 5) >= 4; }).slice(0, 4).forEach(function (k) {
+      sel.filter(function (k) { return (rate[k] || 5) >= 3; }).slice(0, 5).forEach(function (k) {     // one row for every movie you rated 3+ stars
+        var g0 = byId.get(k).genres || [];
         var l = recs.filter(function (r) { return r.because === k; }).slice(0, 16);
+        if (l.length < 16) {                                      // fill with the closest others by genre, so every pick gets a row
+          var have = {}; l.forEach(function (r) { have[r.id] = 1; });
+          var more = recs.filter(function (r) { return !have[r.id]; }).map(function (r) {
+            return [r, (r.m.genres || []).filter(function (g) { return g0.indexOf(g) >= 0; }).length]; })
+            .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 16 - l.length).map(function (x) { return x[0]; });
+          l = l.concat(more);
+        }
         if (l.length >= 3) html += rowHtml("Because you liked " + byId.get(k).title, l);
       });
     } else {
@@ -1055,8 +1074,8 @@
   }
   function renderResults() {
     if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
-    var showHero = tab === "foryou" && sel.length >= MIN && recs.length > 0;
-    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + (tab === "foryou" && sel.length >= MIN ? modelBar() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
+    var showHero = tab === "foryou" && canRec() && recs.length > 0;
+    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + (tab === "foryou" && canRec() ? modelBar() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
     renderNav();
     renderTab();
     if (showHero) wireCarousel();
@@ -1087,7 +1106,10 @@
       h += '<section class="pf-sec"><div class="sp-head"><h2>Your favourite types</h2><button class="see" type="button" data-pf="editprof">Edit</button></div><div class="pf-types">' +
         (prof.genres.length ? prof.genres.map(function (g) { return '<span class="pf-type">' + esc(glabel(g)) + "</span>"; }).join("") : '<span class="pf-note">None chosen</span>') + "</div></section>";
     }
-    var P = n >= MIN && window.Persona ? Persona.analyze(sel.map(function (k) { var m = byId.get(k); return { id: k, genres: m.genres, stars: rate[k], year: m.year, rating: m.rating }; })) : null;
+    var src = sel.map(function (k) { var m = byId.get(k); return { id: k, genres: m.genres, stars: rate[k], year: m.year, rating: m.rating }; });
+    loved.filter(function (k) { return sel.indexOf(k) < 0; }).forEach(function (k) { var m = byId.get(k); if (m) src.push({ id: k, genres: m.genres, stars: 4, year: m.year, rating: m.rating }); });
+    if (src.length < MIN && prof) prof.genres.forEach(function (g) { src.push({ id: "", genres: [g], stars: 3 }); });   // too few ratings so far: lean on the favourite types
+    var P = canRec() && src.length && window.Persona ? Persona.analyze(src) : null;
     if (P) {
       var sg = P.signature && byId.get(P.signature);
       h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card"><div class="pp-glow" aria-hidden="true"></div>' +
@@ -1099,7 +1121,7 @@
         '<div class="pp-box"><b>Your perfect movie night</b><p>' + esc(P.night) + '</p></div></div>' +
         (sg ? '<div class="pp-sig"><div class="pp-sig-p">' + art(sg, "", "", false) + '</div><div><small>Your signature movie</small><b>' + esc(sg.title) + '</b><span>' + esc(sg.year || "") + " · " + (rate[String(sg.id)] || 5) + "\u2605 from you</span></div></div>" : "") +
         '<p class="pp-match">You get on best with <b>' + esc(P.match) + "</b>.</p>" +
-        '<p class="pf-note">Just for fun. Built from the genres, years and star ratings of the movies you rated.</p></div></section>';
+        '<p class="pf-note">' + (n >= MIN ? "Just for fun. Built from the genres, years and star ratings of the movies you rated." : "A first guess from your favourite types and swipes. Rate more movies on Home and it gets sharper.") + '</p></div></section>';
     } else {
       h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card pp-lock"><h3>Rate ' + (MIN - n) + (n ? " more" : "") + ' to unlock it</h3><p>Choose ' + MIN + ' movies on Home and we show your type, strengths, character and more.</p></div></section>';
     }
@@ -1127,9 +1149,6 @@
     }).join("") + "</section>";
     if (recent.length) h += '<section class="pf-sec"><div class="sp-head"><h2>Recent searches</h2><button class="see" type="button" data-pf="clearrecent">Clear</button></div><div class="wrapchips">' +
       recent.map(function (r) { return chip(r, "data-sq", r); }).join("") + "</div></section>";
-    h += '<section class="pf-sec"><button class="btn btn-ghost" type="button" data-pf="restart">Start over</button>' +
-      '<p class="pf-note">Tip: on your phone, use “Add to Home Screen” in the browser menu to open MovieMatch like an app.</p>' +
-      '</section>';
     $("profile-body").innerHTML = h;
   }
 
@@ -1329,8 +1348,8 @@
     if (sheetOpen) closeSheetAll();
     if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) { var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; } return; }
     // On results screen: if no picks left go home, otherwise re-render (may show empty state if < MIN)
-    if (!sel.length) { recs = []; recMap = new Map(); toPick(); return; }
-    if (sel.length < MIN) {
+    if (!canRec()) { recs = []; recMap = new Map(); toPick(); return; }
+    if (!canRec()) {
       // Not enough picks — clear recs and show empty state without leaving results
       recs = []; recMap = new Map();
       renderResults();
