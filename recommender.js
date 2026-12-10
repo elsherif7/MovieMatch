@@ -3,6 +3,10 @@
  *
  *     Recommender.recommend(likedIds, { k, disliked, ratings }) -> Promise<[{ id, score, match, becauseId }]>
  *
+ *  `opts.model` is "content" | "itemknn" | "als" (the For You page buttons). In "api" mode it is sent as `model`.
+ *  In "local" mode itemknn and als are STAND-INS built from the same content vectors, so the buttons visibly change the
+ *  results until your trained models are connected. Replace them with the real models behind the API.
+ *
  *  `ratings` is { id: 1..5 } for the picks (the same 1-5 scale as MovieLens). A pick without a rating counts as a plain like.
  *
  * so any model can sit behind it. Two modes (set in config.js):
@@ -97,20 +101,59 @@
   var RW = { 1: -1, 2: -0.5, 3: 0.3, 4: 0.8, 5: 1.3 };       // how strongly each star rating pulls the taste profile (1-2 push away)
   function weightOf(opts, id) { var r = opts && opts.ratings && opts.ratings[id]; return r && RW[r] != null ? RW[r] : 1; }
 
+  // ---- stand-ins for the trained models (local mode only) ----
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var FD = 10, factors = new Map(), mById = null;
+  function factorOf(id) {                                   // stand-in "taste factors": genres + era squeezed into 10 numbers by a fixed random mix
+    var f = factors.get(id); if (f) return f;
+    if (!mById) { mById = new Map(); movies.forEach(function (m) { mById.set(key(m.id), m); }); }
+    var m = mById.get(id) || {}; f = new Float32Array(FD);
+    function add(name, w) { for (var d = 0; d < FD; d++) f[d] += w * (hash(name + ":" + d) & 1 ? 1 : -1); }
+    (m.genres || []).forEach(function (g) { add("g" + g, 1); });
+    add("e" + Math.floor((m.year || 1995) / 10), 0.6);
+    factors.set(id, f = normDense(f)); return f;
+  }
+  function popOf(m) { return (m.rating || 6) / 10; }
+  function scoreFor(model, liked, disliked, opts, m, pos) {
+    var id = key(m.id), v = vecs.get(id), best = -1, because = pos[0], sc = 0;
+    if (model === "itemknn") {                              // neighbourhood: sum of squared closeness to each rated movie
+      liked.forEach(function (lid) {
+        var s = sim(vecs.get(lid), v), w = weightOf(opts, lid);
+        if (w > 0 && s > best) { best = s; because = lid; }
+        sc += w * (s > 0 ? s * s : 0);
+      });
+      disliked.forEach(function (did) { var s = sim(vecs.get(did), v); sc -= 0.5 * (s > 0 ? s * s : 0); });
+      sc = sc / Math.max(1, pos.length) + 0.04 * popOf(m);
+    } else {                                                // als stand-in: dot product in a small latent space + movie bias
+      var fu = new Float32Array(FD), f = factorOf(id);
+      liked.forEach(function (lid) { var w = weightOf(opts, lid), g = factorOf(lid); for (var d = 0; d < FD; d++) fu[d] += g[d] * w; var s = dotDense(g, f); if (w > 0 && s > best) { best = s; because = lid; } });
+      disliked.forEach(function (did) { var g = factorOf(did); for (var d = 0; d < FD; d++) fu[d] -= g[d] * 0.5; });
+      sc = dotDense(normDense(fu), f) + 0.08 * popOf(m);
+    }
+    return { id: m.id, score: sc, becauseId: because };
+  }
+
   function local(likedIds, opts) {
     if (!ready) init(window.MOVIES_DATA || []);
     var liked = likedIds.map(key).filter(function (id) { return vecs.has(id); });
     if (!liked.length) return [];
     var disliked = ((opts && opts.disliked) || []).map(key).filter(function (id) { return vecs.has(id); });
     var likedSet = new Set(liked.concat(disliked));      // never recommend what they already picked or hid
-    var profile = dense ? new Float32Array(vecs.get(liked[0]).length) : new Map();
-    liked.forEach(function (id) { addTo(profile, vecs.get(id), weightOf(opts, id)); });
     var pos = liked.filter(function (id) { return weightOf(opts, id) > 0; });
     if (!pos.length) pos = liked;
+    var model = (opts && opts.model) || "content", out = [];
+    if (model === "itemknn" || model === "als") {
+      movies.forEach(function (m) { if (!likedSet.has(key(m.id))) out.push(scoreFor(model, liked, disliked, opts, m, pos)); });
+      out.sort(function (a, b) { return b.score - a.score; });
+      var lo = out.length ? out[out.length - 1].score : 0;
+      out.forEach(function (r) { r.score = r.score - Math.min(0, lo); });          // keep scores positive for the match %
+      return withMatch(out.slice(0, (opts && opts.k) || 50));
+    }
+    var profile = dense ? new Float32Array(vecs.get(liked[0]).length) : new Map();
+    liked.forEach(function (id) { addTo(profile, vecs.get(id), weightOf(opts, id)); });
     disliked.forEach(function (id) { addTo(profile, vecs.get(id), -0.5); });   // "Not for me" pushes results away
     if (dense) profile = normDense(profile); else normSparse(profile);
 
-    var out = [];
     movies.forEach(function (m) {
       var id = key(m.id);
       if (likedSet.has(id)) return;
@@ -129,7 +172,7 @@
     return fetch(CFG.apiUrl || "/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ liked: likedIds, disliked: (opts && opts.disliked) || [], ratings: (opts && opts.ratings) || {}, k: (opts && opts.k) || 50 })
+      body: JSON.stringify({ liked: likedIds, disliked: (opts && opts.disliked) || [], ratings: (opts && opts.ratings) || {}, model: (opts && opts.model) || "content", k: (opts && opts.k) || 50 })
     }).then(function (r) {
       if (!r.ok) throw new Error("Recommender API returned " + r.status);
       return r.json();

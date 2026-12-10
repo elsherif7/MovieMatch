@@ -10,6 +10,10 @@
   function demote(list) { return list.filter(function (m) { return !lastOf(m); }).concat(list.filter(lastOf)); }
   var HIDDEN = { "Korean drama": 1, "Turkish series": 1, "Anime": 1 };   // not shown on the site
   var DATA = (window.MOVIES_DATA || []).filter(function (m) { return !HIDDEN[m.category]; });
+  (function () {                                          // the catalog lists a few films twice (same title and year): keep one
+    var seen = {};
+    DATA = DATA.filter(function (m) { var k = (m.title + "|" + (m.year || "")).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+  })();
   var byId = new Map();
   DATA.forEach(function (m) { byId.set(String(m.id), m); });
 
@@ -21,7 +25,8 @@
     ["Universal", "universal"], ["Paramount", "paramount"], ["Apple TV+", "apple"], ["Amazon", "amazon"], ["DreamWorks", "dreamworks"],
     ["Lucasfilm", "lucasfilm"], ["BBC", "bbc"], ["Sony", "sony"], ["Columbia", "columbia"], ["20th Century", "20th century"]];
 
-  var prof = null, loved = [], nope = [], unk = [], onbStep = 0, onbDraft = {}, onbEdit = false, deck = [], deckI = 0, swBusy = false;   // profile + swipe answers
+  var MODELS = CFG.models || [], model = CFG.defaultModel || "content", modelBusy = false;
+  var prof = null, loved = [], nope = [], unk = [], onbStep = 0, onbDraft = {}, onbEdit = false, deck = [], deckI = 0, swBusy = false, swN = 0;   // profile + swipe answers
   var sel = [], hid = new Set(), recent = [], rate = {}, rateFor = "";   // rate: id -> 1..5 stars for every pick
   var cat = "", shown = PAGE;                            // pick screen: nav tab (cat) and how many posters are drawn
   var recs = [], recMap = new Map(), tab = "foryou", tabShown = TABPAGE;
@@ -58,7 +63,7 @@
   /* ---------- storage (best effort) ---------- */
   function persist() {
     Object.keys(rate).forEach(function (k) { if (sel.indexOf(k) < 0) delete rate[k]; });
-    try { sessionStorage.setItem("mm", JSON.stringify({ sel: sel, hid: Array.from(hid), rate: rate })); } catch (e) {}
+    try { sessionStorage.setItem("mm", JSON.stringify({ sel: sel, hid: Array.from(hid), rate: rate, model: model })); } catch (e) {}
     saveProf();
   }
   function saveProf() {
@@ -74,6 +79,7 @@
       if (s) {
         sel = (s.sel || []).filter(function (k) { return byId.has(k); });
         hid = new Set((s.hid || []).filter(function (k) { return byId.has(k); }));
+        if (MODELS.some(function (m) { return m.id === s.model; })) model = s.model;
         rate = {};
         Object.keys(s.rate || {}).forEach(function (k) { var n = +s.rate[k]; if (sel.indexOf(k) >= 0 && n >= 1 && n <= 5) rate[k] = Math.round(n); });
       }
@@ -243,8 +249,8 @@
   function aboutHome() {
     return '<div class="ab-hero"><div class="fan" aria-hidden="true">' + posterFan() + "</div>" +
       '<h1 class="ab-h1">Tell us three.<br>We find the rest.</h1>' +
-      '<p class="ab-lead">Pick a few movies or shows you love. MovieMatch finds more like them, including brand-new titles that nobody has rated yet.</p>' +
-      '<div class="ab-cta"><button class="btn btn-primary" type="button" data-ab-go="pick">Start picking ' + IC.arrow + '</button>' +
+      '<p class="ab-lead">Rate a few movies you love. MovieMatch finds more like them, including brand-new titles that nobody has rated yet.</p>' +
+      '<div class="ab-cta"><button class="btn btn-primary" type="button" data-ab-go="pick">Start rating ' + IC.arrow + '</button>' +
       '<button class="btn btn-ghost" type="button" data-ab="how">How it works</button></div></div>' +
       '<div class="wrap ab-sec"><h2 class="ab-h2">The problem with new titles</h2>' +
       '<p class="ab-p">Most recommenders learn from ratings. A film released this week has none, so it never gets suggested. That is the cold start problem, and it is why great new releases stay hidden.</p>' +
@@ -429,10 +435,6 @@
     if (prof) {
       var pool = DATA.filter(function (m) { return okAge(m) && !seenSwipe(String(m.id)); }).map(function (m) { return [m, likeScore(m)]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0]; });
       add("Picked for you, " + prof.name, pool, "", 6);
-      if (loved.length) {
-        var l0 = byId.get(loved[loved.length - 1]);
-        if (l0) add("Because you loved " + l0.title, pool.filter(function (m) { return (m.genres || []).some(function (g) { return (l0.genres || []).indexOf(g) >= 0; }); }), "", 6);
-      }
     }
     add("Popular right now", DATA.filter(okAge), "", 1);
     add("New releases", DATA.filter(function (m) { return m.isNew; }), "", 6);
@@ -480,12 +482,12 @@
       h += m ? '<button class="slot filled' + (k === just ? " just" : "") + '" type="button" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
              : '<span class="slot">' + IC.plus + "</span>";
     }
-    if (n > MIN) h += '<button class="slot extra" type="button" data-nav="profile" aria-label="See all your picks">+' + (n - MIN) + "</button>";
+    if (n > MIN) h += '<button class="slot extra" type="button" data-nav="profile" aria-label="See all your ratings">+' + (n - MIN) + "</button>";
     $("slots").innerHTML = h;
     var ready = n >= MIN, go = $("go");
     go.disabled = !ready;
     go.classList.toggle("ready", ready);
-    $("go-label").textContent = ready ? "Show my picks" : n === 0 ? "Pick " + MIN + " to start" : "Pick " + (MIN - n) + " more";
+    $("go-label").textContent = ready ? "Show my matches" : n === 0 ? "Rate " + MIN + " to start" : "Rate " + (MIN - n) + " more";
     $("go-arrow").hidden = !ready;
   }
   function toggle(k) {
@@ -528,18 +530,51 @@
     if (s == null) { s = (m.studios || []).join(" | ").toLowerCase(); studioCache.set(k, s); }
     return s;
   }
-  function searchList(q) {
-    q = q.trim().toLowerCase();
-    if (!q) return [];
-    var hits = [];
-    DATA.forEach(function (m, i) {
-      var t = m.title.toLowerCase(), r = -1;
-      if (t.indexOf(q) === 0) r = 0;
-      else if (t.indexOf(" " + q) >= 0 || t.indexOf(q) >= 0) r = 1;
-      else if (String(m.year || "") === q || (m.genres || []).some(function (g) { return g.toLowerCase().indexOf(q) === 0; }) || studiosOf(m).indexOf(q) >= 0) r = 2;
-      if (r >= 0) hits.push([r, i, m, r === 2 ? lastOf(m) : 0]);
+  function nrm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); }
+  function near(a, b) {                                   // one typo allowed (swap, missing or extra letter) for words of 4+ letters
+    if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+    var i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+  }
+  var searchIdx = null;
+  function sidx() {
+    if (searchIdx) return searchIdx;
+    searchIdx = DATA.map(function (m, i) {
+      var t = nrm(m.title); return { m: m, i: i, t: t, tt: t.replace(/^(the|a|an) /, ""), w: t.split(" "), g: (m.genres || []).map(nrm), y: String(m.year || ""), s: nrm(studiosOf(m)), o: nrm(m.overview) };
     });
-    hits.sort(function (a, b) { return a[0] - b[0] || a[3] - b[3] || a[1] - b[1]; });   // genre / year lists ("See all"): the LAST titles go to the end
+    return searchIdx;
+  }
+  // Netflix-style: every word you type must match (a word start, a typo of a word, a genre, a year, a studio or the story); best matches first
+  function searchList(q) {
+    var n = nrm(q); if (!n) return [];
+    var ws = n.split(" "), exactG = null, hits = [];
+    sidx().forEach(function (x) { if (x.g.indexOf(n) >= 0) exactG = n; });
+    if (exactG) {                                          // "comedy": the genre list, famous classics last
+      return demote(DATA.filter(function (m) { return (m.genres || []).some(function (g) { return nrm(g) === exactG; }); }));
+    }
+    sidx().forEach(function (x) {
+      var sc = 0;
+      if (x.t === n || x.tt === n) sc = 100;
+      else if (x.t.indexOf(n) === 0 || x.tt.indexOf(n) === 0) sc = 90;
+      else if (x.t.indexOf(" " + n) >= 0) sc = 80;
+      else if (x.t.indexOf(n) >= 0) sc = 70;
+      else {
+        var tot = 0, ok = true;
+        for (var j = 0; j < ws.length && ok; j++) {
+          var w = ws[j], best = 0;
+          if (x.w.some(function (t) { return t.indexOf(w) === 0; })) best = 12;
+          else if (x.w.some(function (t) { return near(w, t); })) best = 8;
+          else if (x.g.some(function (g) { return g.indexOf(w) === 0; }) || x.y === w) best = 6;
+          else if (x.s.indexOf(w) >= 0) best = 5;
+          else if (w.length > 3 && (" " + x.o + " ").indexOf(" " + w) >= 0) best = 2;
+          if (!best) ok = false; else tot += best;
+        }
+        if (ok) sc = 10 + tot;
+      }
+      if (sc) hits.push([sc - (lastOf(x.m) && sc < 70 ? 5 : 0), x.i, x.m]);
+    });
+    hits.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
     return hits.map(function (x) { return x[2]; });
   }
   function chip(label, attr, val) { return '<button class="chip" type="button" ' + attr + '="' + esc(val) + '">' + esc(label) + "</button>"; }
@@ -558,7 +593,7 @@
     }
     if (n > MIN) h += '<span class="slot extra">+' + (n - MIN) + "</span>";
     d.innerHTML = '<div class="tray"><div class="slots">' + h + '</div><button class="cta' + (ready ? " ready" : "") + '" type="button" data-sp="done"' + (ready ? "" : " disabled") + ">" +
-      "<span>" + (ready ? "Show my picks" : n === 0 ? "Pick " + MIN + " to start" : "Pick " + (MIN - n) + " more") + "</span>" + (ready ? IC.arrow : "") + "</button></div>";
+      "<span>" + (ready ? "Show my matches" : n === 0 ? "Rate " + MIN + " to start" : "Rate " + (MIN - n) + " more") + "</span>" + (ready ? IC.arrow : "") + "</button></div>";
   }
   var IC_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
   function spRow(m) {
@@ -635,13 +670,24 @@
     if (edit) { profileOn = false; view = "pick"; }
     showView("onb"); window.scrollTo(0, 0);
   }
-  var ONB_N = 4;
+  var ONB_N = 4, GMIN = 3;
+  var ONB_GENRES = ["Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Horror", "Children's", "Mystery", "Romance", "Sci-Fi", "Thriller"];
+  var GENRE_EMOJI = { "Action": "💥", "Adventure": "🧭", "Animation": "🎨", "Children's": "🧸", "Comedy": "😂", "Crime": "🕵️", "Documentary": "🎥", "Drama": "🎭", "Fantasy": "🧙", "Film-Noir": "🎩",
+    "Horror": "👻", "Musical": "🎵", "Mystery": "🔍", "Romance": "💘", "Sci-Fi": "🚀", "Thriller": "😱", "War": "⚔️", "Western": "🤠" };
+  var GENRE_HINT = { "Action": "fight explosions chase", "Adventure": "quest journey", "Animation": "cartoon", "Children's": "family kids", "Comedy": "funny laugh", "Crime": "gangster heist police",
+    "Documentary": "real true story", "Drama": "emotional serious", "Fantasy": "magic wizard", "Film-Noir": "classic detective black white", "Horror": "scary fear", "Musical": "songs singing",
+    "Mystery": "whodunit clue", "Romance": "love couple", "Sci-Fi": "science fiction space future alien", "Thriller": "suspense tense", "War": "soldier battle", "Western": "cowboy" };
+  function onbFilter(v) {
+    v = (v || "").trim().toLowerCase(); var n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll(".onb-tile"), function (t) { var ok = !v || t.dataset.q.indexOf(v) >= 0; t.hidden = !ok; if (ok) n++; });
+    var none = document.querySelector(".onb-none"); if (none) none.hidden = n > 0;
+  }
   function onbValid() {
     var d = onbDraft;
     if (onbStep === 0) return (d.name || "").trim().length >= 1;
     if (onbStep === 1) return d.gender === "male" || d.gender === "female";
     if (onbStep === 2) { var a = +d.age; return a >= 5 && a <= 99 && a === Math.floor(a); }
-    return d.genres.length >= 1;
+    return d.genres.length >= GMIN;
   }
   function renderOnb() {
     var d = onbDraft, h = '<div class="onb-top"><button class="onb-back" type="button" data-onb="back" aria-label="Back">' + IC.prev + '</button><div class="onb-dots" aria-label="Step ' + (onbStep + 1) + " of " + ONB_N + '">';
@@ -653,15 +699,21 @@
       '<div class="onb-opts"><button class="onb-opt' + (d.gender === "male" ? " on" : "") + '" type="button" data-gender="male">Male</button>' +
       '<button class="onb-opt' + (d.gender === "female" ? " on" : "") + '" type="button" data-gender="female">Female</button></div>';
     else if (onbStep === 2) h += '<h1 class="onb-q">How old are you?</h1><p class="onb-s">It helps us skip films that are not right for your age.</p>' +
-      '<input class="onb-in" data-f="age" type="number" inputmode="numeric" min="5" max="99" placeholder="Your age" value="' + esc(d.age || "") + '">';
-    else h += '<h1 class="onb-q">What kind of movies do you love?</h1><p class="onb-s">Choose as many as you like.</p><div class="onb-chips">' +
-      genreList(30).map(function (g) { return '<button class="onb-chip' + (d.genres.indexOf(g) >= 0 ? " on" : "") + '" type="button" data-genre="' + esc(g) + '" aria-pressed="' + (d.genres.indexOf(g) >= 0) + '">' + esc(glabel(g)) + "</button>"; }).join("") + "</div>";
+      '<input class="onb-in" data-f="age" type="text" inputmode="numeric" maxlength="2" autocomplete="off" pattern="[0-9]*" placeholder="Your age" value="' + esc(d.age || "") + '">';
+    else h += '<h1 class="onb-q">What kind of movies do you love?</h1><p class="onb-s" id="onb-cnt"></p>' +
+      '<div class="onb-chips">' + ONB_GENRES.filter(function (g) { return genreList(30).indexOf(g) >= 0; }).map(function (g) { var on = d.genres.indexOf(g) >= 0;
+        return '<button class="onb-chip' + (on ? " on" : "") + '" type="button" data-genre="' + esc(g) + '" aria-pressed="' + on + '">' + esc(glabel(g)) + "</button>"; }).join("") + "</div>";
     h += '<button class="btn btn-primary onb-next" type="button" data-onb="next"' + (onbValid() ? "" : " disabled") + ">" +
       (onbStep === ONB_N - 1 ? (onbEdit ? "Save" : "Show me movies") : "Continue") + " " + IC.arrow + "</button>";
     $("onb-body").innerHTML = h;
+    onbCheck();
     if (onbStep === 0 || onbStep === 2) { var inp = $("onb-body").querySelector("input"); if (inp && window.innerWidth >= 700) inp.focus(); }
   }
-  function onbCheck() { var b = $("onb-body").querySelector(".onb-next"); if (b) b.disabled = !onbValid(); }
+  function onbCheck() {
+    var b = $("onb-body").querySelector(".onb-next"); if (b) b.disabled = !onbValid();
+    var c = $("onb-cnt");
+    if (c) { var n = onbDraft.genres.length; c.textContent = n >= GMIN ? n + " chosen. You can add more." : "Choose at least " + GMIN + " (" + n + " of " + GMIN + ")"; }
+  }
   function onbNext() {
     if (!onbValid()) return;
     if (onbStep < ONB_N - 1) { onbStep++; renderOnb(); window.scrollTo(0, 0); return; }
@@ -674,7 +726,7 @@
   function onOnbClick(e) {
     var t = e.target.closest("[data-onb],[data-gender],[data-genre]");
     if (!t) return;
-    if (t.dataset.gender) { onbDraft.gender = t.dataset.gender; renderOnb(); setTimeout(onbNext, 220); return; }
+    if (t.dataset.gender) { onbDraft.gender = t.dataset.gender; renderOnb(); return; }
     if (t.dataset.genre) {
       var g = t.dataset.genre, i = onbDraft.genres.indexOf(g);
       if (i >= 0) onbDraft.genres.splice(i, 1); else onbDraft.genres.push(g);
@@ -722,7 +774,7 @@
     return pool.slice(0, n).map(function (x) { return x[0]; });
   }
   function startSwipe() {
-    deck = buildDeck(24); deckI = 0; swBusy = false;
+    deck = buildDeck(24); deckI = 0; swBusy = false; swN = 0;
     if (!deck.length) { finishSwipe(true); return; }
     showView("swipe"); window.scrollTo(0, 0);
   }
@@ -735,17 +787,15 @@
     if (deckI >= deck.length) { deck = deck.concat(buildDeck(16)); }
     if (deckI >= deck.length) { finishSwipe(false); return; }
     var dots = "";
-    for (var i = 0; i < MIN; i++) dots += "<i" + (i < loved.length ? ' class="on"' : "") + "></i>";
+    for (var i = 0; i < MIN; i++) dots += "<i" + (i < swN ? ' class="on"' : "") + "></i>";
     var cards = "";
     for (var p = Math.min(2, deck.length - deckI - 1); p >= 0; p--) cards += swCardHtml(deck[deckI + p], p);
     $("swipe-body").innerHTML =
-      '<div class="sw-head"><h1>' + (loved.length ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
-      '<p>Swipe right on movies you love, left on the ones you do not. Love ' + MIN + ' to continue.</p><div class="sw-dots" aria-label="' + loved.length + " of " + MIN + ' loved">' + dots + "</div></div>" +
+      '<div class="sw-head"><h1>' + (swN ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
+      '<p>Swipe right if you love it, left if you do not. Just ' + MIN + ' movies.</p><div class="sw-dots" aria-label="' + swN + " of " + MIN + ' done">' + dots + "</div></div>" +
       '<div class="sw-stack" id="sw-stack">' + cards + "</div>" +
-      '<div class="sw-btns"><button class="sw-b nope" type="button" data-sw="nope" aria-label="Not for me">' + IC.x + "</button>" +
-      '<button class="sw-b unk" type="button" data-sw="unk">I don\'t know it</button>' +
-      '<button class="sw-b love" type="button" data-sw="love" aria-label="Love it">' + svg('<path d="M12 20.5s-7.5-4.7-9-9.6A5 5 0 0112 7a5 5 0 019 3.9c-1.5 4.9-9 9.6-9 9.6z"/>') + "</button></div>" +
-      '<button class="sw-skip" type="button" data-sw="skip">Skip to Home</button>';
+      '<div class="sw-hint' + (swN ? "" : " first") + '"><span class="l">' + IC.x + '<div><b>Swipe left</b><i>Not for me</i></div></span><span class="r">' + IC.check + '<div><b>Swipe right</b><i>Love it</i></div></span></div>';
+    if (!swN) { var c0 = document.querySelector("#sw-stack .sw-card.pos0"); if (c0) c0.classList.add("nudge"); }    // the first card wiggles once to show it can be swiped
   }
   function swipeAct(kind) {
     if (swBusy) return;
@@ -756,42 +806,48 @@
     setTimeout(function () {
       var k = String(m.id);
       if (kind === "love") loved.push(k); else if (kind === "nope") nope.push(k); else unk.push(k);
-      deckI++; swBusy = false; saveProf();
-      if (loved.length >= MIN) { finishSwipe(false); return; }
+      deckI++; swN++; swBusy = false; saveProf();
+      if (swN >= MIN) { finishSwipe(false); return; }
       if (view === "swipe") renderSwipe();
     }, 260);
   }
   function finishSwipe(quiet) {
     browseBuilt = false; cat = ""; shown = PAGE; pickY = 0; saveProf();
     showView("pick"); renderPick(); window.scrollTo(0, 0);
-    if (!quiet) toast(loved.length >= MIN ? "Great taste, " + prof.name + ". Home is built for you." : "Here is Home, " + prof.name + ".");
+    if (!quiet) toast("Thanks, " + prof.name + ". Home is built for you.");
   }
   function onSwipeClick(e) {
     var t = e.target.closest("[data-sw]"); if (!t) return;
     if (t.dataset.sw === "skip") finishSwipe(false); else swipeAct(t.dataset.sw);
   }
   function initDrag() {
-    var el = null, x0 = 0, y0 = 0, dx = 0, id = -1;
+    var el = null, nx = null, x0 = 0, y0 = 0, dx = 0, id = -1, t0 = 0;
     var host = $("view-swipe");
     host.addEventListener("pointerdown", function (e) {
       var c = e.target.closest(".sw-card.pos0"); if (!c || swBusy) return;
-      el = c; x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+      c.classList.remove("nudge"); el = c; nx = document.querySelector("#sw-stack .sw-card.pos1"); x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; t0 = Date.now();
       try { c.setPointerCapture(id); } catch (x) {}
-      c.classList.add("drag");
+      c.classList.add("drag"); if (nx) nx.classList.add("drag");
     });
     host.addEventListener("pointermove", function (e) {
       if (!el || e.pointerId !== id) return;
       dx = e.clientX - x0;
-      var dy = (e.clientY - y0) * 0.25;
-      el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + dx / 18 + "deg)";
+      var dy = (e.clientY - y0) * 0.35, q = Math.min(1, Math.abs(dx) / 140);
+      el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + dx / 16 + "deg)";
       el.style.setProperty("--p", Math.max(-1, Math.min(1, dx / 110)));
+      if (nx) { nx.style.transform = "scale(" + (0.95 + 0.05 * q) + ") translateY(" + (14 - 14 * q) + "px)"; nx.style.filter = "brightness(" + (0.7 + 0.3 * q) + ")"; }
     });
     function end(e) {
       if (!el || e.pointerId !== id) return;
-      var c = el; el = null; c.classList.remove("drag");
-      if (Math.abs(dx) > 100) { c.style.removeProperty("--p"); swipeAct(dx > 0 ? "love" : "nope"); }
+      var c = el, n2 = nx; el = null; nx = null; c.classList.remove("drag"); if (n2) { n2.classList.remove("drag"); n2.style.transform = ""; n2.style.filter = ""; }
+      var v = Math.abs(dx) / Math.max(1, Date.now() - t0);          // a quick flick counts too
+      if (Math.abs(dx) > 90 || (Math.abs(dx) > 30 && v > 0.5)) { c.style.removeProperty("--p"); swipeAct(dx > 0 ? "love" : "nope"); }
       else { c.style.transform = ""; c.style.setProperty("--p", 0); }
     }
+    document.addEventListener("keydown", function (e) {            // arrow keys work too on a computer
+      if (view !== "swipe" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      swipeAct(e.key === "ArrowRight" ? "love" : "nope");
+    });
     host.addEventListener("pointerup", end);
     host.addEventListener("pointercancel", end);
   }
@@ -799,7 +855,7 @@
   /* ---------- recommendations ---------- */
   var recSig = "";                              // what the current recommendations were computed from
   function pickSig() {
-    return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",") + "|" + loved.join(",") + "|" + nope.join(",");
+    return sel.map(function (k) { return k + ":" + (rate[k] || 0); }).join(",") + "|" + Array.from(hid).sort().join(",") + "|" + loved.join(",") + "|" + nope.join(",") + "|" + model;
   }
   function compute() {
     var sigNow = pickSig();
@@ -810,7 +866,7 @@
     var ratings = {};
     sel.forEach(function (k) { if (rate[k]) ratings[byId.get(k).id] = rate[k]; });
     lk.forEach(function (k) { ratings[byId.get(k).id] = 4; });
-    return Recommender.recommend(liked, { k: 5000, disliked: dis, ratings: ratings }).then(function (list) {
+    return Recommender.recommend(liked, { k: 5000, disliked: dis, ratings: ratings, model: model }).then(function (list) {
       var seen = new Set();
       recs = []; recMap = new Map();
       (list || []).forEach(function (r) {
@@ -901,7 +957,7 @@
       '</div><button class="arrow next" type="button" aria-label="Scroll right">' + IC.next + "</button></div></section>";
   }
   function picksHtml() {
-    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your picks</h2><button class="see edit-picks" type="button" data-pf="edit">' + svg('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/>') + ' Edit picks</button></div><div class="scroller">' + sel.map(function (k) {
+    return '<section class="row picks" style="--i:' + (rowN++) + '"><div class="row-head"><h2>Your ratings</h2><button class="see edit-picks" type="button" data-pf="edit">' + svg('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/>') + ' Edit picks</button></div><div class="scroller">' + sel.map(function (k) {
       var m = byId.get(k);
       return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
         '</button><button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
@@ -916,7 +972,7 @@
       var need = MIN - sel.length;
       b.innerHTML = '<div class="recs-empty">' +
         '<div class="recs-empty-icon">' + NAV_IC.recs + "</div>" +
-        "<h2>Pick " + (sel.length === 0 ? "at least " + MIN : need + " more") + " movie" + (need === 1 ? "" : "s") + " to get recommendations</h2>" +
+        "<h2>Rate " + (sel.length === 0 ? "at least " + MIN : need + " more") + " movie" + (need === 1 ? "" : "s") + " to get recommendations</h2>" +
         '<p>Tap movies on the Home screen that you enjoy. We\'ll find more like them.</p>' +
         '<button class="btn btn-primary" type="button" data-nav="home">Go pick movies</button>' +
         "</div>";
@@ -978,10 +1034,29 @@
     }, 5500);
     ambientFor(0);
   }
+  function modelBar() {
+    if (MODELS.length < 2) return "";
+    var cur = MODELS.filter(function (m) { return m.id === model; })[0] || MODELS[0];
+    return '<section class="mdl wrap" aria-label="Recommendation model"><div class="mdl-top"><span class="mdl-t">Model</span>' +
+      '<div class="mdl-tabs" role="tablist">' + MODELS.map(function (m) {
+        return '<button class="mdl-b" type="button" role="tab" data-model="' + esc(m.id) + '" aria-selected="' + (m.id === cur.id) + '">' + esc(m.label) + "</button>";
+      }).join("") + '</div></div><p class="mdl-d"><b>' + esc(cur.name) + ".</b> " + esc(cur.about) + "</p>" +
+      (CFG.mode === "api" ? "" : '<p class="mdl-n">Preview: until your trained models are connected, each button shows a stand-in so you can see the results change.</p>') + "</section>";
+  }
+  function chooseModel(id) {
+    if (id === model || modelBusy || goBusy) return;
+    model = id; modelBusy = true; persist();
+    var rb = $("results-body"); rb.classList.add("busy");
+    var y = window.scrollY, t0 = Date.now();
+    compute().then(function () { return new Promise(function (r) { setTimeout(r, Math.max(0, 600 - (Date.now() - t0))); }); })
+      .then(function () { tab = "foryou"; tabShown = TABPAGE; renderResults(); window.scrollTo(0, y); toast(MODELS.filter(function (m) { return m.id === id; })[0].name); })
+      .catch(function () { toast("Couldn't switch model. Try again."); })
+      .then(function () { modelBusy = false; rb.classList.remove("busy"); });
+  }
   function renderResults() {
     if (tab !== "foryou" && !recs.some(function (r) { return catOf(r.m) === tab; })) tab = "foryou";
     var showHero = tab === "foryou" && sel.length >= MIN && recs.length > 0;
-    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
+    $("results-body").innerHTML = (showHero ? heroCarousel() : "") + (tab === "foryou" && sel.length >= MIN ? modelBar() : "") + '<div id="tab-body" class="' + (tab === "foryou" ? "" : "sub") + '"></div>';
     renderNav();
     renderTab();
     if (showHero) wireCarousel();
@@ -989,22 +1064,44 @@
   }
 
   /* ---------- profile ---------- */
+  function radarSvg(traits) {
+    var ord = ["Adventurous", "Emotional", "Analytical", "Playful", "Edgy"], v = {}, c = 110, R = 78, pts = [], grid = "", lab = "";
+    traits.forEach(function (t) { v[t.label] = t.pct; });
+    ord.forEach(function (l, i) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / 5, r = R * (v[l] || 0) / 100;
+      pts.push((c + Math.cos(a) * r).toFixed(1) + "," + (c + Math.sin(a) * r).toFixed(1));
+      grid += '<line x1="' + c + '" y1="' + c + '" x2="' + (c + Math.cos(a) * R).toFixed(1) + '" y2="' + (c + Math.sin(a) * R).toFixed(1) + '"/>';
+      lab += '<text x="' + (c + Math.cos(a) * (R + 14)).toFixed(1) + '" y="' + (c + Math.sin(a) * (R + 14) + 4).toFixed(1) + '" text-anchor="' + (Math.abs(Math.cos(a)) < .2 ? "middle" : Math.cos(a) > 0 ? "start" : "end") + '">' + l + "</text>";
+    });
+    var rings = [.33, .66, 1].map(function (f) {
+      return '<polygon points="' + ord.map(function (l, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / 5; return (c + Math.cos(a) * R * f).toFixed(1) + "," + (c + Math.sin(a) * R * f).toFixed(1); }).join(" ") + '"/>';
+    }).join("");
+    return '<svg class="radar" viewBox="-30 0 280 220" role="img" aria-label="Personality chart"><g class="rg">' + rings + grid + '</g><polygon class="rv" points="' + pts.join(" ") + '"/><g class="rl">' + lab + "</g></svg>";
+  }
   function renderProfile() {
     var n = sel.length, nh = hid.size, h = "";
     var nm = prof ? prof.name : "You", ini = (nm.trim().charAt(0) || "?").toUpperCase();
     h += '<div class="pf-head"><div class="avatar pf-ini">' + esc(ini) + '</div><div><h1>' + esc(nm) + '</h1><p>' +
-      (prof ? (prof.age ? prof.age + " years old" : "") + (prof.age ? " · " : "") + (prof.gender === "female" ? "Female" : "Male") : n + (n === 1 ? " pick" : " picks")) + "</p></div></div>";
+      (prof ? (prof.age ? prof.age + " years old" : "") + (prof.age ? " · " : "") + (prof.gender === "female" ? "Female" : "Male") : n + (n === 1 ? " rating" : " ratings")) + "</p></div></div>";
     if (prof) {
       h += '<section class="pf-sec"><div class="sp-head"><h2>Your favourite types</h2><button class="see" type="button" data-pf="editprof">Edit</button></div><div class="pf-types">' +
         (prof.genres.length ? prof.genres.map(function (g) { return '<span class="pf-type">' + esc(glabel(g)) + "</span>"; }).join("") : '<span class="pf-note">None chosen</span>') + "</div></section>";
     }
-    var P = n >= MIN && window.Persona ? Persona.analyze(sel.map(function (k) { return { genres: byId.get(k).genres, stars: rate[k] }; })) : null;
+    var P = n >= MIN && window.Persona ? Persona.analyze(sel.map(function (k) { var m = byId.get(k); return { id: k, genres: m.genres, stars: rate[k], year: m.year, rating: m.rating }; })) : null;
     if (P) {
-      h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card"><span class="pp-tag">' + esc(P.tagline) + '</span><h3>' + esc(P.title) + "</h3><p>" + esc(P.about) + "</p>" +
-        '<div class="pp-traits">' + P.traits.map(function (t) { return '<div class="gbar"><span>' + esc(t.label) + '</span><i style="--w:' + t.pct + '%"></i></div>'; }).join("") + "</div>" +
-        '<div class="pp-char"><b>Your character</b><p>' + esc(P.character) + '</p></div><p class="pf-note">Just for fun. Built from the genres of your picks and your star ratings.</p></div></section>';
+      var sg = P.signature && byId.get(P.signature);
+      h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card"><div class="pp-glow" aria-hidden="true"></div>' +
+        '<span class="pp-tag">' + esc(P.tagline) + '</span><h3>' + esc(P.title) + '</h3><p class="pp-about">' + esc(P.about) + "</p>" +
+        '<div class="pp-chart">' + radarSvg(P.traits) + '<div class="pp-traits">' + P.traits.map(function (t) { return '<div class="gbar"><span>' + esc(t.label) + '</span><i style="--w:' + t.pct + '%"></i><em>' + t.pct + "%</em></div>"; }).join("") + "</div></div>" +
+        '<div class="pp-stats">' + P.stats.map(function (x) { return '<div class="pp-stat"><small>' + esc(x.k) + "</small><b>" + esc(x.v) + "</b><span>" + esc(x.d) + "</span></div>"; }).join("") + "</div>" +
+        '<div class="pp-char"><b>Your character</b><p>' + esc(P.character) + "</p></div>" +
+        '<div class="pp-two"><div class="pp-box"><b>Your strengths</b><ul>' + P.strengths.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>' +
+        '<div class="pp-box"><b>Your perfect movie night</b><p>' + esc(P.night) + '</p></div></div>' +
+        (sg ? '<div class="pp-sig"><div class="pp-sig-p">' + art(sg, "", "", false) + '</div><div><small>Your signature movie</small><b>' + esc(sg.title) + '</b><span>' + esc(sg.year || "") + " · " + (rate[String(sg.id)] || 5) + "\u2605 from you</span></div></div>" : "") +
+        '<p class="pp-match">You get on best with <b>' + esc(P.match) + "</b>.</p>" +
+        '<p class="pf-note">Just for fun. Built from the genres, years and star ratings of the movies you rated.</p></div></section>';
     } else {
-      h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card pp-lock"><h3>Pick ' + (MIN - n) + (n ? " more" : "") + ' to unlock it</h3><p>Choose ' + MIN + ' movies on Home and we tell you what kind of viewer you are, your personality and your character.</p></div></section>';
+      h += '<section class="pf-sec pf-persona"><h2>Your movie personality</h2><div class="pp-card pp-lock"><h3>Rate ' + (MIN - n) + (n ? " more" : "") + ' to unlock it</h3><p>Choose ' + MIN + ' movies on Home and we show your type, strengths, character and more.</p></div></section>';
     }
     if (n) {
       var cnt = {};
@@ -1013,13 +1110,13 @@
       if (top.length) h += '<section class="pf-sec"><h2>You like</h2>' + top.map(function (g) {
         return '<div class="gbar"><span>' + esc(g) + '</span><i style="--w:' + Math.round(cnt[g] / mx * 100) + '%"></i></div>';
       }).join("") + "</section>";
-      h += '<section class="pf-sec"><h2>Your picks</h2><div class="tab-grid picks-grid">' + sel.map(function (k) {
+      h += '<section class="pf-sec"><h2>Your ratings</h2><div class="tab-grid picks-grid">' + sel.map(function (k) {
         var m = byId.get(k);
         return '<div class="pick-chip"><button class="pick-open" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' + art(m) +
           '</button>' + (rate[k] ? '<span class="pick-rate">' + rate[k] + "\u2605</span>" : "") + '<button class="pick-x" type="button" data-unlike="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + IC.x + "</button></div>";
       }).join("") + "</div>";
       if (view === "pick") h += '<div class="pf-cta"><button class="cta' + (n >= MIN ? " ready" : "") + '" type="button" data-pf="go"' + (n >= MIN ? "" : " disabled") + ">" +
-        (n >= MIN ? "Show my picks" + IC.arrow : "Pick " + (MIN - n) + " more") + "</button></div>";
+        (n >= MIN ? "Show my matches" + IC.arrow : "Rate " + (MIN - n) + " more") + "</button></div>";
       h += "</section>";
     } else {
       h += '<section class="pf-sec"><p class="pf-empty">Nothing picked yet. Choose a few titles you love on Home and your taste shows up here.</p><div class="pf-cta"><button class="cta ready" type="button" data-nav="home">Browse titles</button></div></section>';
@@ -1045,7 +1142,7 @@
       '<div class="sheet-main"><h2>' + esc(m.title) + '</h2><div class="meta">' + metaHtml(m, r && r.match) + "</div>" +
       ((m.genres || []).length ? '<p class="genres">' + esc(m.genres.join(", ")) + "</p>" : "") +
       '<div class="sheet-actions">' +
-      (liked ? '<button class="btn btn-glass on" type="button" data-rate="' + esc(k) + '">' + IC.check + (rate[k] ? " Your rating: " + rate[k] + "\u2605" : " In your picks") + "</button>"
+      (liked ? '<button class="btn btn-glass on" type="button" data-rate="' + esc(k) + '">' + IC.check + (rate[k] ? " Your rating: " + rate[k] + "\u2605" : " In your ratings") + "</button>"
              : '<button class="btn btn-primary" type="button" data-rate="' + esc(k) + '">Rate and add</button>') +
       (hidd ? '<button class="btn btn-ghost" type="button" data-act="unhide" data-id="' + esc(k) + '">Show again</button>'
             : view === "pick" ? "" : '<button class="btn btn-ghost" type="button" data-act="hide" data-id="' + esc(k) + '">Not for me</button>') +
@@ -1150,8 +1247,8 @@
     $("rate-box").innerHTML = '<div class="rate-top"><div class="rate-art">' + art(m, "", "", true) + '</div><div class="rate-ti"><b>' + esc(m.title) + "</b><span>" +
       esc([m.year, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" \u00b7 ")) + "</span></div></div>" +
       '<p class="rate-q">How would you rate it?</p><div class="stars" role="group" aria-label="Rating">' + st + "</div>" +
-      '<p class="rate-lab">' + (cur ? RATE_LABEL[cur] : "Tap a star to add it to your picks") + "</p>" +
-      (inBag ? '<button class="btn btn-ghost rate-rm" type="button" data-rm="1">Remove from my picks</button>' : "");
+      '<p class="rate-lab">' + (cur ? RATE_LABEL[cur] : "Tap a star to rate it") + "</p>" +
+      (inBag ? '<button class="btn btn-ghost rate-rm" type="button" data-rm="1">Remove my rating</button>' : "");
     $("rate").hidden = false;
     requestAnimationFrame(function () { $("rate").classList.add("show"); });
   }
@@ -1175,7 +1272,7 @@
       else refresh().then(function () { if (profileOn) renderProfile(); });
     }
     var last = !had && view === "pick" && sel.length === MIN;       // the last of the 3 picks: go to the results
-    toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 added to your picks"));
+    toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 rated"));
     if (last) {
       if (searchOpen) closeSearch();
       clearTimeout(autoGoT); autoGoT = setTimeout(go, 900);       // long enough to read the message
@@ -1224,8 +1321,8 @@
     toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
   function act(a, k) {
-    if (a === "like") { if (sel.indexOf(k) < 0) { sel.push(k); just = k; } hid.delete(k); toast("Added to your picks"); }
-    else if (a === "unlike") { sel = sel.filter(function (x) { return x !== k; }); toast("Removed from your picks"); }
+    if (a === "like") { if (sel.indexOf(k) < 0) { sel.push(k); just = k; } hid.delete(k); toast("Added to your ratings"); }
+    else if (a === "unlike") { sel = sel.filter(function (x) { return x !== k; }); toast("Removed from your ratings"); }
     else if (a === "hide") { hid.add(k); sel = sel.filter(function (x) { return x !== k; }); toast("Hidden from your list"); }
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
     persist();
@@ -1244,7 +1341,7 @@
   function restart() {
     sel = []; hid = new Set(); rate = {}; prof = null; loved = []; nope = []; unk = []; persist();
     pickY = 0; cat = ""; shown = PAGE; just = "";
-    recs = []; recMap = new Map(); recSig = ""; browseBuilt = false; onbEdit = false;
+    recs = []; recMap = new Map(); recSig = ""; browseBuilt = false; onbEdit = false; model = CFG.defaultModel || "content";
     if (pushedR) { pushedR = false; staleSheetEntries++; }
     profileOn = false; aboutTab = "home"; aboutPrev = "pick";
     showView("about"); renderPick(); window.scrollTo(0, 0);
@@ -1252,6 +1349,8 @@
   function onAction(e) {
     var inf = e.target.closest(".info");
     if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
+    var mb = e.target.closest("[data-model]");
+    if (mb) { chooseModel(mb.dataset.model); return; }
     var t = e.target.closest("[data-act],[data-reset],[data-rate],[data-trailer],[data-hero-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
     if (t.dataset.heroTrailer) {
@@ -1347,7 +1446,10 @@
       else if (a || e.target.id === "dlg") closeDlg();
     });
     $("view-onb").addEventListener("click", onOnbClick);
-    $("view-onb").addEventListener("input", function (e) { if (e.target.matches("input")) { onbDraft[e.target.dataset.f] = e.target.value; onbCheck(); } });
+    $("view-onb").addEventListener("input", function (e) { if (e.target.matches("input[data-f]")) {
+      if (e.target.dataset.f === "age") e.target.value = e.target.value.replace(/\D/g, "").slice(0, 2);   // digits only
+      onbDraft[e.target.dataset.f] = e.target.value; onbCheck();
+    } });
     $("view-onb").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); onbNext(); } });
     $("view-swipe").addEventListener("click", onSwipeClick);
     initDrag();
