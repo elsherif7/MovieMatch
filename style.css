@@ -1226,3 +1226,19 @@ body.sheet-open { overflow: hidden; }
 .sw-bar .u:hover { color: var(--text); }
 .sw-seen { min-width: 0; margin-top: 6px; font-size: 12px; }
 @media (max-width: 380px) { .sw-bar button { font-size: 14px; } .sw-bar .u { font-size: 12px; } }
+
+/* swipe down = "I don't know it" */
+.sw-edge.unk { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 38%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; background: linear-gradient(to top, rgba(150, 160, 190, .55), transparent); opacity: calc(var(--d, 0) * 1.2); }
+.sw-edge.unk span { font-size: 13px; font-weight: 800; color: #fff; }
+.sw-card.out.unk { transform: translateY(120%) scale(.94) !important; }
+.sw-bar .u .ar { font-size: 20px; margin-right: 2px; }
+.sw-card { touch-action: none; }
+
+/* fit every phone: the card shrinks first, then details drop away on short screens */
+.swp { height: 100dvh; padding-top: calc(var(--hdr) + 4px); padding-bottom: calc(12px + var(--safe-b)); overflow: hidden; }
+.sw-stack { min-height: 150px; }
+@media (max-height: 760px) { .sw-ov { display: none; } .sw-head h1 { font-size: 20px; } .sw-slot { width: 32px; } .sw-slots { margin-top: 8px; } }
+@media (max-height: 660px) { .sw-head p:not(.sw-seen) { display: none; } .sw-info { padding: 10px 14px 12px; } .sw-info h2 { font-size: 17px; } .sw-bar button { height: 42px; } }
+@media (max-height: 560px) { .sw-g, .sw-seen { display: none; } .sw-slots { margin-top: 6px; } .sw-slot { width: 26px; } }
+@media (max-width: 380px) { .sw-bar .u .ar { display: none; } }
+@media (max-width: 340px) { .sw-bar { gap: 5px; } .sw-bar button { font-size: 13px; } .sw-bar .u { font-size: 11px; } .sw-bar .u .ar { display: none; } }
