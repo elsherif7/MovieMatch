@@ -681,6 +681,10 @@
     syncCards(); renderBar(); renderNav();
     if (profileOn) renderProfile();
     watch();
+    if (view === "results" && !profileOn && Object.keys(freshKeys).length && canRec() && !goBusy) {   // back on For You after rating in search: same "finding your matches" screen as from Home
+      clearTimeout(autoGoT); go();
+    }
+    if (pendingGo) { pendingGo = false; clearTimeout(autoGoT); autoGoT = setTimeout(function () { if (view === "pick" && canRec() && !goBusy) go(); }, 500); }
   }
   function closeSearch() {
     if (!searchOpen) return;
@@ -938,7 +942,7 @@
   }
   var autoGoT = 0, goBusy = false;               // goBusy: one recommendation run at a time (fast taps used to start two)
   function go() {
-    clearTimeout(autoGoT);
+    clearTimeout(autoGoT); pendingGo = false; if (view !== "results") freshKeys = {};
     if (!canRec() || goBusy) return;
     goBusy = true;
     if (view === "pick") { pickY = window.scrollY; }
@@ -961,7 +965,7 @@
   }
   function refresh() {
     var y = window.scrollY;
-    return compute().then(function () { renderResults(); if (!profileOn) window.scrollTo(0, y); })
+    return compute().then(function () { renderResults(); if (!profileOn) window.scrollTo(0, topAfter ? 0 : y); topAfter = false; })
       .catch(function () { toast("Couldn't update your picks. Try again."); });
   }
 
@@ -1005,9 +1009,10 @@
     return '<button class="rcard" type="button" data-open="' + esc(r.id) + '" aria-label="' + esc(m.title) + '">' +
       art(m, "", badges) + '<span class="rtitle">' + esc(m.title) + "</span></button>";
   }
+  var freshKeys = {}, topAfter = false, pendingGo = false;      // movies rated from search while on For You; "scroll up after the next refresh"; "go to For You when search closes"
   function rowHtml(title, list, o) {
     o = o || {};
-    return '<section class="row' + (o.t10 ? " t10" : "") + '" style="--i:' + (rowN++) + '"><div class="row-head"><h2>' + esc(title) + "</h2></div>" +
+    return '<section class="row' + (o.t10 ? " t10" : "") + (o.fresh ? " fresh" : "") + '" style="--i:' + (rowN++) + '"><div class="row-head"><h2>' + (o.fresh ? '<span class="new-chip">New</span>' : "") + esc(title) + "</h2></div>" +
       '<div class="row-wrap"><button class="arrow prev" type="button" aria-label="Scroll left">' + IC.prev + '</button><div class="scroller">' +
       list.map(function (r, i) { return rcard(r, o.t10 ? { num: i + 1 } : null); }).join("") +
       '</div><button class="arrow next" type="button" aria-label="Scroll right">' + IC.next + "</button></div></section>";
@@ -1051,7 +1056,7 @@
             .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 16 - l.length).map(function (x) { return x[0]; });
           l = l.concat(more);
         }
-        if (l.length >= 3) html += rowHtml("Because you liked " + byId.get(k).title, l);
+        if (l.length >= 3) html += rowHtml("Because you liked " + byId.get(k).title, l, { fresh: !!freshKeys[k] });
       });
     } else {
       var list = recs.filter(function (r) { return catOf(r.m) === tab; });
@@ -1370,7 +1375,7 @@
     var last = !had && view === "pick" && sel.length === MIN;       // the last of the picks: go to the results
     toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 rated"));
     if (last) {
-      if (searchOpen) closeSearch();
+      if (searchOpen) { pendingGo = true; closeSearch(); }
       clearTimeout(autoGoT); autoGoT = setTimeout(go, 900);       // long enough to read the message
     }
   }
@@ -1417,7 +1422,7 @@
     toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
   function act(a, k) {
-    if (a === "like") { if (sel.indexOf(k) < 0) { sel.push(k); just = k; } hid.delete(k); toast("Added to your ratings"); }
+    if (a === "like") { if (sel.indexOf(k) < 0) { sel.push(k); just = k; if (view !== "pick") freshKeys[k] = 1; } hid.delete(k); toast("Added to your ratings"); }
     else if (a === "unlike") { sel = sel.filter(function (x) { return x !== k; }); toast("Removed from your ratings"); }
     else if (a === "hide") { hid.add(k); sel = sel.filter(function (x) { return x !== k; }); toast("Hidden from your list"); }
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
