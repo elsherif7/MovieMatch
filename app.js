@@ -652,8 +652,6 @@
         }).join("") + "</div></div>";
       h += '<div class="sp-sec"><h3>Top searches</h3><div class="slist">' + DATA.slice(0, 10).map(spRow).join("") + "</div></div>";
       var br = BRANDS.filter(function (b) { return DATA.filter(function (m) { return studiosOf(m).indexOf(b[1]) >= 0; }).length >= 3; });
-      if (br.length) h += '<div class="sp-sec"><h3>Browse by studio</h3><div class="chiprow">' + br.map(function (b) { return chip(b[0], "data-sq", b[1] === "apple" ? "apple" : b[0].replace(/\.$/, "")); }).join("") + "</div></div>";
-      h += '<div class="sp-sec"><h3>Browse by genre</h3><div class="chiprow">' + genreList(20).map(function (g) { return chip(g, "data-sq", g); }).join("") + "</div></div>";
       spMore = false;
       body.innerHTML = h;
     } else {
