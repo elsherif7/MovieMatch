@@ -1041,7 +1041,7 @@
       if (sel.length) html += picksHtml();
       var fresh = recs.filter(function (r) { return r.m.isNew; }).slice(0, 20);
       if (fresh.length >= 3) html += rowHtml("New releases you might like", fresh);
-      sel.filter(function (k) { return (rate[k] || 5) >= 3; }).slice(0, 5).forEach(function (k) {     // one row for every movie you rated 3+ stars
+      sel.filter(function (k) { return (rate[k] || 5) >= 3; }).slice(-5).reverse().forEach(function (k) {     // a row for each of your 5 newest movies rated 3+ stars (newest first)
         var g0 = byId.get(k).genres || [];
         var l = recs.filter(function (r) { return r.because === k; }).slice(0, 16);
         if (l.length < 16) {                                      // fill with the closest others by genre, so every pick gets a row
