@@ -846,10 +846,10 @@
     $("swipe-body").innerHTML =
       '<div class="sw-head"><h1>' + (swN ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
       '<p>Find ' + LOVE_GOAL + ' movies you love. Swipe a card right to keep it, left to skip.</p>' +
-      '<div class="sw-slots" aria-label="' + loved.length + " of " + LOVE_GOAL + ' loved">' + slots + "</div></div>" +
+      '<div class="sw-slots" aria-label="' + loved.length + " of " + LOVE_GOAL + ' loved">' + slots + '</div><p class="sw-seen">Movie ' + (swN + 1) + " of up to " + SW_MAX + "</p></div>" +
       '<div class="sw-stack" id="sw-stack">' + cards + "</div>" +
       '<div class="sw-bar' + (swN ? "" : " first") + '"><button class="l" type="button" data-sw="nope"><span class="ar">&#8249;</span>Skip</button>' +
-      '<span class="sw-seen">' + (swN + 1) + " / " + SW_MAX + '</span><button class="r" type="button" data-sw="love">Love it<span class="ar">&#8250;</span></button></div>';
+      '<button class="u" type="button" data-sw="unk">I don\'t know it</button><button class="r" type="button" data-sw="love">Love it<span class="ar">&#8250;</span></button></div>';
     if (!swN) { var c0 = document.querySelector("#sw-stack .sw-card.pos0"); if (c0) c0.classList.add("nudge"); }    // the first card wiggles once to show it can be swiped
   }
   function swipeAct(kind) {

@@ -1219,3 +1219,10 @@ body.sheet-open { overflow: hidden; }
 .sw-seen { flex: none; min-width: 48px; text-align: center; color: var(--muted); font-size: 13px; font-weight: 700; }
 .sw-bar.first .l .ar { animation: hint-l 1.4s ease-in-out infinite; }
 .sw-bar.first .r .ar { animation: hint-r 1.4s ease-in-out infinite; }
+
+/* third option: "I don't know it" (neutral, in the middle) */
+.sw-bar { gap: 8px; }
+.sw-bar .u { flex: 1.15; font-size: 13px; font-weight: 700; color: var(--muted); border-style: dashed; padding: 0 6px; line-height: 1.1; }
+.sw-bar .u:hover { color: var(--text); }
+.sw-seen { min-width: 0; margin-top: 6px; font-size: 12px; }
+@media (max-width: 380px) { .sw-bar button { font-size: 14px; } .sw-bar .u { font-size: 12px; } }
