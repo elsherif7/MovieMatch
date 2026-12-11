@@ -1137,3 +1137,9 @@ body.sheet-open { overflow: hidden; }
 #onb-body[data-step="0"] .onb-s, #onb-body[data-step="2"] .onb-s { margin-bottom: 14px; }
 .onb { padding-top: calc(var(--hdr) + 6px); }
 .onb { padding-bottom: calc(80px + var(--kb, 0px)); }
+
+/* compact bottom tray: 3 small pictures + a count */
+.slot-count { flex: none; padding: 0 4px; font-size: 13px; color: var(--muted); line-height: 1.15; white-space: nowrap; }
+.slot-count b { color: var(--text); font-size: 16px; }
+.srow-add b { font-size: 13px; color: var(--gold-ink); }
+.srow-add.on:has(b) { width: auto; padding: 0 12px; border-radius: 999px; }

@@ -476,15 +476,20 @@
       if (ck) { ck.classList.toggle("rated", !!rate[c.dataset.id]); ck.innerHTML = checkHtml(c.dataset.id); }
     });
   }
-  function renderBar() {
-    var n = sel.length, h = "";
-    for (var i = 0; i < MIN; i++) {
-      var k = sel[i], m = k && byId.get(k);
-      h += m ? '<button class="slot filled' + (k === just ? " just" : "") + '" type="button" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
+  // bottom tray: only the last 3 rated movies as small pictures, plus a count ("2 of 5 rated") so it stays small
+  function slotsHtml(inSearch) {
+    var n = sel.length, show = sel.slice(-3), h = "";
+    for (var i = 0; i < 3; i++) {
+      var k = show[i], m = k && byId.get(k);
+      h += m ? '<button class="slot filled' + (!inSearch && k === just ? " just" : "") + '" type="button" ' + (inSearch ? 'data-act="unlike" ' : "") + 'data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
              : '<span class="slot">' + IC.plus + "</span>";
     }
-    if (n > MIN) h += '<button class="slot extra" type="button" data-nav="profile" aria-label="See all your ratings">+' + (n - MIN) + "</button>";
-    $("slots").innerHTML = h;
+    h += '<span class="slot-count" aria-live="polite">' + (n >= MIN ? "<b>" + n + "</b> rated" : "<b>" + n + "</b> of " + MIN + " rated") + "</span>";
+    return h;
+  }
+  function renderBar() {
+    var n = sel.length;
+    $("slots").innerHTML = slotsHtml(false);
     var ready = n >= MIN, go = $("go");
     go.disabled = !ready;
     go.classList.toggle("ready", ready);
@@ -496,7 +501,7 @@
     if (i >= 0) { sel.splice(i, 1); just = ""; } else { sel.push(k); hid.delete(k); just = k; }
     try { if (navigator.vibrate) navigator.vibrate(i >= 0 ? 6 : 12); } catch (e) {}
     persist(); syncCards(); renderBar(); renderNav();
-    if (searchOpen) renderSearchDone();
+    if (searchOpen) refreshSearchRows();
     clearTimeout(justT); justT = setTimeout(function () { just = ""; }, 500);
     if (i < 0) Array.prototype.forEach.call(document.querySelectorAll('.card[data-id="' + k + '"]'), function (el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); });
     if (profileOn) renderProfile();
@@ -584,15 +589,10 @@
     var r = recMap.get(String(m.id));
     return rcard({ m: m, id: String(m.id), match: r && r.match });
   }
+  function refreshSearchRows() { if (!searchOpen) return; var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; }
   function renderSearchDone() {
-    var d = $("sp-done"), n = sel.length, h = "", ready = n >= MIN;
+    var d = $("sp-done"), n = sel.length, h = slotsHtml(true), ready = n >= MIN;
     d.hidden = view !== "pick";
-    for (var i = 0; i < MIN; i++) {
-      var k = sel[i], m = k && byId.get(k);
-      h += m ? '<button class="slot filled" type="button" data-act="unlike" data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
-             : '<span class="slot">' + IC.plus + "</span>";
-    }
-    if (n > MIN) h += '<span class="slot extra">+' + (n - MIN) + "</span>";
     d.innerHTML = '<div class="tray"><div class="slots">' + h + '</div><button class="cta' + (ready ? " ready" : "") + '" type="button" data-sp="done"' + (ready ? "" : " disabled") + ">" +
       "<span>" + (ready ? "Show my matches" : n === 0 ? "Rate " + MIN + " to start" : "Rate " + (MIN - n) + " more") + "</span>" + (ready ? IC.arrow : "") + "</button></div>";
   }
@@ -604,7 +604,7 @@
       '<span class="sr-th" style="background-image:' + bg + '"></span>' +
       '<span class="sr-tx"><b>' + esc(m.title) + '</b><span class="meta">' + metaHtml(m, r && r.match) + "</span></span></button>" +
       '<button class="srow-add' + (on ? " on" : "") + '" type="button" data-act="' + (on ? "unlike" : "like") + '" data-id="' + esc(k) + '" aria-label="' +
-      (on ? "Remove " : "Add ") + esc(m.title) + (on ? " from" : " to") + ' your picks">' + (on ? IC.check : IC_PLUS) + "</button></div>";
+      (on ? "Remove " : "Add ") + esc(m.title) + (on ? " from" : " to") + ' your ratings">' + (on ? (rate[k] ? "<b>" + rate[k] + "\u2605</b>" : IC.check) : IC_PLUS) + "</button></div>";
   }
   function renderSearch(more) {
     var q = sq.trim(), body = $("sp-body"), h = "";
@@ -644,7 +644,7 @@
   function hideSearch() {
     searchOpen = false; spPushed = false;
     $("sp").hidden = true;
-    if (!sheetOpen) document.body.style.overflow = "";
+    unlockIfIdle();
     syncCards(); renderBar(); renderNav();
     if (profileOn) renderProfile();
     watch();
@@ -652,7 +652,15 @@
   function closeSearch() {
     if (!searchOpen) return;
     addRecent(sq);
-    if (spPushed) { spPushed = false; history.back(); } else hideSearch();
+    if (spPushed) {
+      spPushed = false; history.back();
+      setTimeout(function () { if (searchOpen) hideSearch(); unlockIfIdle(); }, 350);        // if the browser did not send "back", still close it
+    } else hideSearch();
+  }
+  function unlockIfIdle() {                                   // safety net: never leave the page stuck unable to scroll
+    if (searchOpen || sheetOpen) return;
+    document.body.style.overflow = ""; document.documentElement.style.overscrollBehavior = "";
+    document.body.classList.remove("sheet-open"); document.documentElement.classList.remove("sheet-open");
   }
   function setQuery(q) {
     sq = q; spShown = PAGE;
@@ -1322,7 +1330,7 @@
       if (view === "pick") toggle(k); else act("like", k);       // adds it to your picks (and saves the rating)
     } else {
       persist();
-      if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) renderSearchDone(); }
+      if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) refreshSearchRows(); }
       else refresh().then(function () { if (profileOn) renderProfile(); });
     }
     var last = !had && view === "pick" && sel.length === MIN;       // the last of the picks: go to the results
