@@ -484,7 +484,8 @@
       h += m ? '<button class="slot filled' + (!inSearch && k === just ? " just" : "") + '" type="button" ' + (inSearch ? 'data-act="unlike" ' : "") + 'data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
              : '<span class="slot">' + IC.plus + "</span>";
     }
-    h += '<span class="slot-count" aria-live="polite">' + (n >= MIN ? "<b>" + n + "</b> rated" : "<b>" + n + "</b> of " + MIN + " rated") + "</span>";
+    h += n > 3 ? '<button class="slot more" type="button" data-nav="profile" aria-label="See all ' + n + ' ratings">+' + (n - 3) + "</button>"
+               : '<span class="slot more add" aria-hidden="true">' + IC.plus + "</span>";
     return h;
   }
   function renderBar() {
@@ -600,9 +601,10 @@
   function spRow(m) {
     var k = String(m.id), on = sel.indexOf(k) >= 0, bg = (m.backdrop ? "url('" + esc(m.backdrop) + "')," : "") + "url('" + esc(m.poster || FALLBACK) + "')";
     var r = recMap.get(k);
-    return '<div class="srow"><button class="srow-main" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' +
+    return '<div class="srow' + (on ? " is-rated" : "") + '"><button class="srow-main" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' +
       '<span class="sr-th" style="background-image:' + bg + '"></span>' +
-      '<span class="sr-tx"><b>' + esc(m.title) + '</b><span class="meta">' + metaHtml(m, r && r.match) + "</span></span></button>" +
+      '<span class="sr-tx"><b>' + esc(m.title) + '</b><span class="meta">' + metaHtml(m, r && r.match) + "</span>" +
+      (on ? '<span class="sr-rated">' + (rate[k] ? "You rated it " + rate[k] + "\u2605" : "In your ratings") + "</span>" : "") + "</span></button>" +
       '<button class="srow-add' + (on ? " on" : "") + '" type="button" data-act="' + (on ? "unlike" : "like") + '" data-id="' + esc(k) + '" aria-label="' +
       (on ? "Remove " : "Add ") + esc(m.title) + (on ? " from" : " to") + ' your ratings">' + (on ? (rate[k] ? "<b>" + rate[k] + "\u2605</b>" : IC.check) : IC_PLUS) + "</button></div>";
   }
@@ -1331,7 +1333,7 @@
     } else {
       persist();
       if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) refreshSearchRows(); }
-      else refresh().then(function () { if (profileOn) renderProfile(); });
+      else { if (searchOpen) refreshSearchRows(); refresh().then(function () { if (profileOn) renderProfile(); }); }
     }
     var last = !had && view === "pick" && sel.length === MIN;       // the last of the picks: go to the results
     toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 rated"));
@@ -1389,6 +1391,7 @@
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
     persist();
     if (sheetOpen) closeSheetAll();
+    if (view !== "pick" && searchOpen) refreshSearchRows();      // rating from search while on For You / Home: update the rows now
     if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) { var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; } return; }
     // On results screen: if no picks left go home, otherwise re-render (may show empty state if < MIN)
     if (!canRec()) { recs = []; recMap = new Map(); toPick(); return; }

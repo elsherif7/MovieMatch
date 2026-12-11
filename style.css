@@ -1143,3 +1143,11 @@ body.sheet-open { overflow: hidden; }
 .slot-count b { color: var(--text); font-size: 16px; }
 .srow-add b { font-size: 13px; color: var(--gold-ink); }
 .srow-add.on:has(b) { width: auto; padding: 0 12px; border-radius: 999px; }
+
+/* tray v2: 3 pictures + a "+" / "+N" tile; smaller button text so it fits */
+.slot.more { border: 1.5px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 800; font-size: 14px; }
+.slot.more.add { border-style: dashed; background: transparent; color: rgba(255, 255, 255, .5); }
+.tray .cta { font-size: 13px; padding: 0 12px; white-space: nowrap; min-width: 0; }
+.tray .cta span { overflow: hidden; text-overflow: ellipsis; }
+.sr-rated { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--gold); }
+.srow.is-rated { background: rgba(255, 197, 61, .07); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255, 197, 61, .35); }
