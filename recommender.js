@@ -3,7 +3,7 @@
  *
  *     Recommender.recommend(likedIds, { k, disliked, ratings }) -> Promise<[{ id, score, match, becauseId }]>
  *
- *  `opts.model` is "content" | "itemknn" | "als" (the For You page buttons). In "api" mode it is sent as `model`.
+ *  `opts.model` is "content" | "itemknn" | "als" | "hybrid" (the For You page buttons). In "api" mode it is sent as `model`.
  *  In "local" mode the trained models run in the browser using data/model_data.js.
  *
  *  `ratings` is { id: 1..5 } for the picks (the same 1-5 scale as MovieLens). A pick without a rating counts as a plain like.
@@ -132,6 +132,14 @@
   }
   function dot(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 
+  function knnClose(a, b, D) {
+    if (!knnSim) knnSim = Uint8Array.from(atob(D.knn.sim), function (c) { return c.charCodeAt(0); });
+    return knnSim[rowOf(a) * D.knn.n + rowOf(b)] * D.knn.scale;
+  }
+  function alsClose(a, b, D) {
+    var x = D.mf.q[rowOf(a)], y = D.mf.q[rowOf(b)];
+    return dot(x, y) / (Math.sqrt(dot(x, x) * dot(y, y)) || 1);
+  }
   function trained(model, liked, disliked, opts) {
     var D = window.MODEL_DATA;
     if (!D) throw new Error("data/model_data.js is missing");
@@ -149,7 +157,25 @@
     function flags(id) { var s = gset.get(id); return genres.map(function (g) { return s.has(g) ? 1 : 0; }); }
 
     var score, closeness;
-    if (model === "content") {
+    if (model === "hybrid") {
+      // STAND-IN until the trained hybrid is ready: blends the Item-Based (ItemKNN) and Matrix Factorization (ALS)
+      // models, each score put on the same scale first. Replace this block with your real hybrid.
+      var parts = [trained("itemknn", liked, disliked, { k: movies.length, ratings: opts.ratings, raw: true }),
+                   trained("als", liked, disliked, { k: movies.length, ratings: opts.ratings, raw: true })];
+      var zs = parts.map(function (list) {
+        var m = new Map(), n = list.length, mean = 0, sd = 0;
+        list.forEach(function (r) { mean += r.score / n; });
+        list.forEach(function (r) { sd += Math.pow(r.score - mean, 2) / n; });
+        sd = Math.sqrt(sd) || 1;
+        list.forEach(function (r) { m.set(key(r.id), (r.score - mean) / sd); });
+        return m;
+      });
+      var hyb = new Map();
+      zs[0].forEach(function (v, id) { if (zs[1].has(id)) hyb.set(id, (v + zs[1].get(id)) / 2); });
+      score = function (id) { return hyb.has(id) ? hyb.get(id) : -9; };
+      var cK = function (a, b) { return knnClose(a, b, D); };
+      closeness = function (a, b) { return (cK(a, b) + alsClose(a, b, D)) / 2; };
+    } else if (model === "content") {
       // ridge regression of the visitor's ratings on genres, same strength as in training
       var w = ridge(rated.map(function (x) { return flags(x.id); }), rated.map(function (x) { return x.r - D.mu; }),
         genres.map(function () { return D.cb.reg; }));

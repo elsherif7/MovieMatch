@@ -484,7 +484,7 @@
       h += m ? '<button class="slot filled' + (!inSearch && k === just ? " just" : "") + '" type="button" ' + (inSearch ? 'data-act="unlike" ' : "") + 'data-id="' + esc(k) + '" aria-label="Remove ' + esc(m.title) + '">' + art(m, "", "", true) + "</button>"
              : '<span class="slot">' + IC.plus + "</span>";
     }
-    h += n > 3 ? '<button class="slot more" type="button" data-nav="profile" aria-label="See all ' + n + ' ratings">+' + (n - 3) + "</button>"
+    h += n > 3 ? '<button class="slot more" type="button" data-rl="open" aria-label="See all ' + n + ' ratings">+' + (n - 3) + "</button>"
                : '<span class="slot more add" aria-hidden="true">' + IC.plus + "</span>";
     return h;
   }
@@ -590,6 +590,40 @@
     var r = recMap.get(String(m.id));
     return rcard({ m: m, id: String(m.id), match: r && r.match });
   }
+  /* ---------- "all my ratings" popup (from the +N tile) ---------- */
+  var rlOpen = false;
+  function renderRl() {
+    var el = $("rl-list"); if (!el) return;
+    var h = "";
+    sel.slice().reverse().forEach(function (k) {
+      var m = byId.get(k); if (!m) return;
+      h += '<button class="rl-row" type="button" data-rate="' + esc(k) + '" aria-label="Change rating for ' + esc(m.title) + '"><span class="rl-art">' + art(m, "", "", true) + '</span>' +
+        '<span class="rl-tx"><b>' + esc(m.title) + '</b><span>' + esc(m.year || "") + '</span></span><span class="rl-st">' + (rate[k] ? rate[k] + "\u2605" : IC.check) + "</span></button>";
+    });
+    el.innerHTML = h || '<p class="rl-empty">No ratings yet.</p>';
+    $("rl-t").textContent = "Your ratings \u00b7 " + sel.length;
+  }
+  function openRl() {
+    var d = $("rl");
+    if (!d) {
+      d = document.createElement("div"); d.id = "rl"; d.className = "rl"; d.hidden = true;
+      d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Your ratings");
+      d.innerHTML = '<div class="rl-card"><div class="rl-head"><h2 id="rl-t"></h2><button class="rl-x" type="button" data-rl="close" aria-label="Close">' +
+        svg('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div><div id="rl-list" class="rl-list"></div></div>';
+      d.addEventListener("click", function (e) {
+        var r = e.target.closest("[data-rate]");
+        if (r) openRate(r.dataset.rate); else if (e.target === d || e.target.closest('[data-rl="close"]')) closeRl();
+      });
+      document.body.appendChild(d);
+    }
+    rlOpen = true; renderRl(); d.hidden = false;
+    requestAnimationFrame(function () { d.classList.add("show"); });
+  }
+  function closeRl() {
+    var d = $("rl"); if (!d) return;
+    rlOpen = false; d.classList.remove("show");
+    setTimeout(function () { if (!rlOpen) d.hidden = true; }, 200);
+  }
   function refreshSearchRows() { if (!searchOpen) return; var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; }
   function renderSearchDone() {
     var d = $("sp-done"), n = sel.length, h = slotsHtml(true), ready = n >= MIN;
@@ -601,10 +635,9 @@
   function spRow(m) {
     var k = String(m.id), on = sel.indexOf(k) >= 0, bg = (m.backdrop ? "url('" + esc(m.backdrop) + "')," : "") + "url('" + esc(m.poster || FALLBACK) + "')";
     var r = recMap.get(k);
-    return '<div class="srow' + (on ? " is-rated" : "") + '"><button class="srow-main" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' +
+    return '<div class="srow"><button class="srow-main" type="button" data-open="' + esc(k) + '" aria-label="Details for ' + esc(m.title) + '">' +
       '<span class="sr-th" style="background-image:' + bg + '"></span>' +
-      '<span class="sr-tx"><b>' + esc(m.title) + '</b><span class="meta">' + metaHtml(m, r && r.match) + "</span>" +
-      (on ? '<span class="sr-rated">' + (rate[k] ? "You rated it " + rate[k] + "\u2605" : "In your ratings") + "</span>" : "") + "</span></button>" +
+      '<span class="sr-tx"><b>' + esc(m.title) + '</b><span class="meta">' + metaHtml(m, r && r.match) + "</span>" +"</span></button>" +
       '<button class="srow-add' + (on ? " on" : "") + '" type="button" data-act="' + (on ? "unlike" : "like") + '" data-id="' + esc(k) + '" aria-label="' +
       (on ? "Remove " : "Add ") + esc(m.title) + (on ? " from" : " to") + ' your ratings">' + (on ? (rate[k] ? "<b>" + rate[k] + "\u2605</b>" : IC.check) : IC_PLUS) + "</button></div>";
   }
@@ -1335,6 +1368,7 @@
       if (view === "pick") { syncCards(); if (profileOn) renderProfile(); if (searchOpen) refreshSearchRows(); }
       else { if (searchOpen) refreshSearchRows(); refresh().then(function () { if (profileOn) renderProfile(); }); }
     }
+    if (rlOpen) renderRl();
     var last = !had && view === "pick" && sel.length === MIN;       // the last of the picks: go to the results
     toast(RATE_LABEL[n] + " \u00b7 " + n + "\u2605" + (had ? " (updated)" : last ? " \u00b7 finding your matches\u2026" : " \u00b7 rated"));
     if (last) {
@@ -1390,6 +1424,7 @@
     else if (a === "hide") { hid.add(k); sel = sel.filter(function (x) { return x !== k; }); toast("Hidden from your list"); }
     else if (a === "unhide") { hid.delete(k); toast("Showing it again"); }
     persist();
+    if (rlOpen) { if (sel.length > 3) renderRl(); else closeRl(); }
     if (sheetOpen) closeSheetAll();
     if (view !== "pick" && searchOpen) refreshSearchRows();      // rating from search while on For You / Home: update the rows now
     if (view === "pick") { syncCards(); renderBar(); renderNav(); if (profileOn) renderProfile(); if (searchOpen) { var sy = $("sp").scrollTop; renderSearch(true); $("sp").scrollTop = sy; } return; }
@@ -1416,6 +1451,8 @@
     if (inf) { e.stopPropagation(); openSheet(inf.dataset.info); return; }
     var mb = e.target.closest("[data-model]");
     if (mb) { chooseModel(mb.dataset.model); return; }
+    var rlb = e.target.closest("[data-rl]");
+    if (rlb && rlb.dataset.rl === "open") { openRl(); return; }
     var t = e.target.closest("[data-act],[data-reset],[data-rate],[data-trailer],[data-hero-trailer],[data-open],[data-unlike],[data-unhide],[data-nav],[data-sq],[data-pf],[data-sp],[data-see],.arrow,.card");
     if (!t) return;
     if (t.dataset.heroTrailer) {
@@ -1493,6 +1530,7 @@
     ["view-pick", "results-body", "bnav", "sheet-scroll", "profile-body", "sp"].forEach(function (id) { $(id).addEventListener("click", onAction); });
     $("slots").addEventListener("click", function (e) {
       var s = e.target.closest(".slot.filled"); if (s) toggle(s.dataset.id);
+      else if (e.target.closest('[data-rl="open"]')) openRl();
       else { var x = e.target.closest("[data-nav]"); if (x) onNav(x.dataset.nav); }
     });
     $("rate").addEventListener("click", function (e) {
@@ -1503,7 +1541,7 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      if (!$("dlg").hidden) closeDlg(); else if (!$("rate").hidden) closeRate();
+      if (!$("dlg").hidden) closeDlg(); else if (!$("rate").hidden) closeRate(); else if (rlOpen) closeRl();
     });
     $("dlg").addEventListener("click", function (e) {
       var a = e.target.closest("[data-dlg]");
