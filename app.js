@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var CFG = window.APP_CONFIG || {};
-  var MIN = CFG.minPicks || 5, SW = 5, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
+  var MIN = CFG.minPicks || 5, LOVE_GOAL = 3, SW_MAX = 8, PAGE = 30, TABPAGE = 18, FALLBACK = "images/fallback.svg";
   // Not shown on the Home page rows; in "See all" lists they come last.
   var LAST = { "Star Wars": 1, "The Empire Strikes Back": 1, "Return of the Jedi": 1, "Pulp Fiction": 1, "Casablanca": 1, "The Graduate": 1,
     "Tin Cup": 1, "Sabrina": 1, "Psycho": 1, "Gone with the Wind": 1 };
@@ -826,22 +826,30 @@
     showView("swipe"); window.scrollTo(0, 0);
   }
   function swCardHtml(m, pos) {
-    return '<div class="sw-card pos' + pos + '" data-id="' + esc(m.id) + '">' + art(m, "sw-poster", "", true) +
-      '<div class="sw-shade"></div><div class="sw-stamp love">LOVE</div><div class="sw-stamp nope">NOPE</div>' +
-      '<div class="sw-info"><h2>' + esc(m.title) + '</h2><p>' + esc((m.year || "") + ((m.genres || []).length ? " · " + m.genres.slice(0, 3).map(glabel).join(", ") : "")) + "</p></div></div>";
+    var gs = (m.genres || []).slice(0, 3).map(function (g) { return "<span>" + esc(glabel(g)) + "</span>"; }).join("");
+    return '<div class="sw-card pos' + pos + '" data-id="' + esc(m.id) + '"><div class="sw-edge love"></div><div class="sw-edge nope"></div>' +
+      art(m, "sw-poster", "", true) +
+      '<div class="sw-info"><div class="sw-top"><h2>' + esc(m.title) + '</h2>' + (m.rating ? '<b class="sw-rt">&#9733; ' + Number(m.rating).toFixed(1) + "</b>" : "") + "</div>" +
+      '<p class="sw-meta">' + esc(m.year || "") + (gs ? '<i class="sw-g">' + gs + "</i>" : "") + "</p>" +
+      (m.overview ? '<p class="sw-ov">' + esc(m.overview) + "</p>" : "") + "</div></div>";
   }
   function renderSwipe() {
     if (deckI >= deck.length) { deck = deck.concat(buildDeck(16)); }
     if (deckI >= deck.length) { finishSwipe(false); return; }
-    var dots = "";
-    for (var i = 0; i < SW; i++) dots += "<i" + (i < swN ? ' class="on"' : "") + "></i>";
+    var slots = "";
+    for (var i = 0; i < LOVE_GOAL; i++) {
+      var lm = loved[i] && byId.get(loved[i]);
+      slots += '<span class="sw-slot' + (lm ? " on" : "") + '">' + (lm ? art(lm, "", "", true) : String(i + 1)) + "</span>";
+    }
     var cards = "";
     for (var p = Math.min(2, deck.length - deckI - 1); p >= 0; p--) cards += swCardHtml(deck[deckI + p], p);
     $("swipe-body").innerHTML =
       '<div class="sw-head"><h1>' + (swN ? "Keep going, " : "Hi ") + esc(prof ? prof.name : "") + "</h1>" +
-      '<p>Swipe right if you love it, left if you do not. Just ' + SW + ' movies.</p><div class="sw-dots" aria-label="' + swN + " of " + SW + ' done">' + dots + "</div></div>" +
+      '<p>Find ' + LOVE_GOAL + ' movies you love. Swipe a card right to keep it, left to skip.</p>' +
+      '<div class="sw-slots" aria-label="' + loved.length + " of " + LOVE_GOAL + ' loved">' + slots + "</div></div>" +
       '<div class="sw-stack" id="sw-stack">' + cards + "</div>" +
-      '<div class="sw-hint' + (swN ? "" : " first") + '"><button class="l" type="button" data-sw="nope">' + IC.x + '<div><b>Swipe left</b><i>Not for me</i></div></button><button class="r" type="button" data-sw="love">' + IC.check + '<div><b>Swipe right</b><i>Love it</i></div></button></div>';
+      '<div class="sw-bar' + (swN ? "" : " first") + '"><button class="l" type="button" data-sw="nope"><span class="ar">&#8249;</span>Skip</button>' +
+      '<span class="sw-seen">' + (swN + 1) + " / " + SW_MAX + '</span><button class="r" type="button" data-sw="love">Love it<span class="ar">&#8250;</span></button></div>';
     if (!swN) { var c0 = document.querySelector("#sw-stack .sw-card.pos0"); if (c0) c0.classList.add("nudge"); }    // the first card wiggles once to show it can be swiped
   }
   function swipeAct(kind) {
@@ -854,7 +862,7 @@
       var k = String(m.id);
       if (kind === "love") loved.push(k); else if (kind === "nope") nope.push(k); else unk.push(k);
       deckI++; swN++; swBusy = false; saveProf();
-      if (swN >= SW) { finishSwipe(false); return; }
+      if (loved.length >= LOVE_GOAL || swN >= SW_MAX) { finishSwipe(false); return; }     // 3 loved is enough; 8 seen is the most
       if (view === "swipe") renderSwipe();
     }, 260);
   }
