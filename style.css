@@ -1242,3 +1242,7 @@ body.sheet-open { overflow: hidden; }
 @media (max-height: 560px) { .sw-g, .sw-seen { display: none; } .sw-slots { margin-top: 6px; } .sw-slot { width: 26px; } }
 @media (max-width: 380px) { .sw-bar .u .ar { display: none; } }
 @media (max-width: 340px) { .sw-bar { gap: 5px; } .sw-bar button { font-size: 13px; } .sw-bar .u { font-size: 11px; } .sw-bar .u .ar { display: none; } }
+
+/* "Not seen" button: short label, one line, always with the down arrow */
+.sw-bar .u { white-space: nowrap; flex: 1.1; font-size: 14px; gap: 5px; padding: 0 6px; }
+.sw-bar .u .ar { display: inline !important; font-size: 17px; margin: 0; }
